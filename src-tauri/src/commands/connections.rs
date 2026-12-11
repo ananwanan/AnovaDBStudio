@@ -6,14 +6,14 @@ use tauri_plugin_dialog::DialogExt;
 
 use crate::connections::{ConnectionInfo, ConnectionManager};
 use crate::error::{AppError, AppErrorCode};
-use anandb_driver_sqlite::{
+use anovadbstudio_driver_sqlite::{
     SchemaSnapshot,
     browse::{Page, ResultInfo, TableRequest},
     ddl::{CreateTable, CreateTablePlan},
     edit::{EditRequest, EditResult, MAX_EDIT_BYTES},
     schema_change::{SchemaChange, SchemaChangePlan, SchemaMigrationProgress},
 };
-use anandb_extensions::{Capability, Engine};
+use anovadbstudio_extensions::{Capability, Engine};
 
 #[tauri::command]
 pub async fn open_sqlite_connection(
@@ -205,7 +205,7 @@ pub async fn poll_sqlite_query(
     manager: State<'_, Arc<ConnectionManager>>,
     id: String,
     job_id: String,
-) -> Result<anandb_driver_sqlite::worker::JobSnapshot, AppError> {
+) -> Result<anovadbstudio_driver_sqlite::worker::JobSnapshot, AppError> {
     manager.poll_query(id, job_id)
 }
 #[tauri::command]

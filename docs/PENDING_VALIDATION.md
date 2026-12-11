@@ -6,7 +6,7 @@
 | --- | --- |
 | `cargo fmt --all -- --check` | 通过。 |
 | `cargo clippy --locked --workspace --all-targets --all-features -- -D warnings` | Linux 集成工作区通过，包含签名更新功能的编译检查。 |
-| `cargo test --locked --offline -p anandbstudio --lib -- --test-threads=1` | Linux 原生适配层 29 项通过，包含 SQLite 恢复协调、SSH 文件授权、诊断、远程导入和导出边界。通过在本地用户空间提供缺失的 GTK/WebKitGTK 开发文件并映射系统运行库完成链接。 |
+| `cargo test --locked --offline -p anovadbstudio --lib -- --test-threads=1` | Linux 原生适配层 29 项通过，包含 SQLite 恢复协调、SSH 文件授权、诊断、远程导入和导出边界。通过在本地用户空间提供缺失的 GTK/WebKitGTK 开发文件并映射系统运行库完成链接。 |
 | SQLite 驱动回归 | 36 个单元测试、4 个浏览集成测试和 7 个文件工具集成测试通过。数据编辑全套中 6 项通过，历史取消用例有一次收到 `Expired` 而预期 `Cancelled`。最终分支单独复跑通过；基线分离工作树曾单独通过。按原任务约定暂缓该历史问题的专项修复。 |
 | PostgreSQL 17.12 | 本地集成分支 6 项实时测试通过，覆盖类型、DDL、并发、取消、视图重建及 TLS 主机名。 |
 | MySQL 8.4.13 | 本地集成分支 7 项服务端和 1 项触发器测试通过，包括结构比较、事务编辑、取消及单语句视图预览。 |

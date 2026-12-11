@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "AnAnDB Studio",
+  "productName": "AnovaDBStudio",
   "version": "../package.json",
   "identifier": "cc.ananwanan.anandb",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "AnAnDB Studio",
+        "title": "AnovaDBStudio",
         "width": 800,
         "height": 600,
         "create": false
@@ -46,7 +46,7 @@
       "icons/icon.ico"
     ],
     "publisher": "ananwanan",
-    "homepage": "https://github.com/ananwanan/AnAnDBStudio",
+    "homepage": "https://github.com/ananwanan/AnovaDBStudio",
     "category": "DeveloperTool",
     "shortDescription": "Cross-platform database workbench",
     "longDescription": "Manage database connections, browse and edit data, and run SQL in a desktop workbench.",
@@ -63,7 +63,7 @@
           "English",
           "SimpChinese"
         ],
-        "startMenuFolder": "AnAnDB Studio",
+        "startMenuFolder": "AnovaDBStudio",
         "installerIcon": "icons/icon.ico",
         "uninstallerIcon": "icons/icon.ico"
       }
@@ -90,10 +90,10 @@
     },
     "macOS": {
       "minimumSystemVersion": "11.0",
-      "bundleName": "AnAnDB Studio",
+      "bundleName": "AnovaDBStudio",
       "hardenedRuntime": true,
       "entitlements": "packaging/macos-entitlements.plist"
     }
   },
-  "mainBinaryName": "anandb"
+  "mainBinaryName": "anovadbstudio"
 }

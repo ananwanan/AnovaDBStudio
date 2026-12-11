@@ -13,7 +13,7 @@
 
 ### Release preparation
 
-- Standardized the AnAnDB Studio application name, executable, bundle identity and application icon.
+- Standardized the AnovaDBStudio application name, executable, bundle identity and application icon.
 - Added package and checksum generation for supported Windows, Linux and macOS targets.
 - Added manually triggered preparation for platform-signed bundles and a signed stable update manifest.
 - Added local lifecycle diagnostics and application exit cleanup.

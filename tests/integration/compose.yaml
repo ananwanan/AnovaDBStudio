@@ -2,13 +2,13 @@ services:
   postgres:
     image: postgres:17.7-alpine
     environment:
-      POSTGRES_USER: anandb_test
-      POSTGRES_PASSWORD: anandb_fixture_password
-      POSTGRES_DB: anandb_test
+      POSTGRES_USER: anovadbstudio_test
+      POSTGRES_PASSWORD: anovadbstudio_fixture_password
+      POSTGRES_DB: anovadbstudio_test
     ports:
       - "127.0.0.1:15432:5432"
     healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "anandb_test", "-d", "anandb_test"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "anovadbstudio_test", "-d", "anovadbstudio_test"]
       interval: 2s
       timeout: 5s
       retries: 45
@@ -16,9 +16,9 @@ services:
     image: mysql:8.4.7
     environment:
       MYSQL_ROOT_PASSWORD: root_fixture_password
-      MYSQL_USER: anandb_test
-      MYSQL_PASSWORD: anandb_fixture_password
-      MYSQL_DATABASE: anandb_test
+      MYSQL_USER: anovadbstudio_test
+      MYSQL_PASSWORD: anovadbstudio_fixture_password
+      MYSQL_DATABASE: anovadbstudio_test
     ports:
       - "127.0.0.1:13306:3306"
     healthcheck:
@@ -30,9 +30,9 @@ services:
     image: mariadb:11.4.10
     environment:
       MARIADB_ROOT_PASSWORD: root_fixture_password
-      MARIADB_USER: anandb_test
-      MARIADB_PASSWORD: anandb_fixture_password
-      MARIADB_DATABASE: anandb_test
+      MARIADB_USER: anovadbstudio_test
+      MARIADB_PASSWORD: anovadbstudio_fixture_password
+      MARIADB_DATABASE: anovadbstudio_test
     ports:
       - "127.0.0.1:13307:3306"
     healthcheck:

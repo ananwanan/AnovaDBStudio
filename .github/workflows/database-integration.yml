@@ -19,25 +19,25 @@ jobs:
       matrix:
         include:
           - database: postgres
-            command: cargo test --locked -p anandb-driver-pg --test live
+            command: cargo test --locked -p anovadbstudio-driver-pg --test live
           - database: mysql
             port: 13306
-            command: cargo test --locked -p anandb-driver-mysql --test server --test trigger -- --ignored
+            command: cargo test --locked -p anovadbstudio-driver-mysql --test server --test trigger -- --ignored
           - database: mariadb
             port: 13307
-            command: cargo test --locked -p anandb-driver-mysql --test server --test trigger -- --ignored
+            command: cargo test --locked -p anovadbstudio-driver-mysql --test server --test trigger -- --ignored
     env:
-      ANANDB_TEST_PG_HOST: 127.0.0.1
-      ANANDB_TEST_PG_PORT: 15432
-      ANANDB_TEST_PG_DATABASE: anandb_test
-      ANANDB_TEST_PG_USER: anandb_test
-      ANANDB_TEST_PG_PASSWORD: anandb_fixture_password
-      ANANDB_MYSQL_HOST: 127.0.0.1
-      ANANDB_MYSQL_PORT: ${{ matrix.port }}
-      ANANDB_MYSQL_DATABASE: anandb_test
-      ANANDB_MYSQL_USERNAME: anandb_test
-      ANANDB_MYSQL_PASSWORD: anandb_fixture_password
-      ANANDB_MYSQL_EXPECT_DIALECT: ${{ matrix.database }}
+      ANOVADBSTUDIO_TEST_PG_HOST: 127.0.0.1
+      ANOVADBSTUDIO_TEST_PG_PORT: 15432
+      ANOVADBSTUDIO_TEST_PG_DATABASE: anovadbstudio_test
+      ANOVADBSTUDIO_TEST_PG_USER: anovadbstudio_test
+      ANOVADBSTUDIO_TEST_PG_PASSWORD: anovadbstudio_fixture_password
+      ANOVADBSTUDIO_MYSQL_HOST: 127.0.0.1
+      ANOVADBSTUDIO_MYSQL_PORT: ${{ matrix.port }}
+      ANOVADBSTUDIO_MYSQL_DATABASE: anovadbstudio_test
+      ANOVADBSTUDIO_MYSQL_USERNAME: anovadbstudio_test
+      ANOVADBSTUDIO_MYSQL_PASSWORD: anovadbstudio_fixture_password
+      ANOVADBSTUDIO_MYSQL_EXPECT_DIALECT: ${{ matrix.database }}
     steps:
       - uses: actions/checkout@v4
         with:

@@ -1,12 +1,12 @@
 use std::{any::Any, sync::Arc};
 
-use anandb_core::{DatabaseConnection, DatabaseError};
-use anandb_driver_pg::{
+use anovadbstudio_core::{DatabaseConnection, DatabaseError};
+use anovadbstudio_driver_pg::{
     PostgresConnection,
     ddl::{DdlPlan, DdlRequest, MAX_DDL_REQUEST_BYTES},
     edit::{EditRequest, EditSummary, MAX_EDIT_BYTES},
 };
-use anandb_extensions::Capability;
+use anovadbstudio_extensions::Capability;
 use serde::de::DeserializeOwned;
 use tauri::State;
 

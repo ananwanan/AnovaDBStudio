@@ -2,8 +2,8 @@
 
 ## Checks observed
 
-- Linux, Rust stable. `cargo test -p anandb-extensions -p anandb-ssh` passed 7 tests on the forwarding and registry core. Local SSH client/server tests verified actual byte transfer, password authentication, encrypted private-key authentication, listener and stream closure, and rejection of unknown, changed and revoked host keys before authentication.
-- `cargo clippy -p anandb-extensions -p anandb-ssh --all-targets -- -D warnings` passed on the same code.
+- Linux, Rust stable. `cargo test -p anovadbstudio-extensions -p anovadbstudio-ssh` passed 7 tests on the forwarding and registry core. Local SSH client/server tests verified actual byte transfer, password authentication, encrypted private-key authentication, listener and stream closure, and rejection of unknown, changed and revoked host keys before authentication.
+- `cargo clippy -p anovadbstudio-extensions -p anovadbstudio-ssh --all-targets -- -D warnings` passed on the same code.
 - `pnpm typecheck` passed on the combined PostgreSQL and SSH desktop source. Three frontend tests passed for connection and test submission, validation, and opaque file selections.
 - `node --test scripts/m05-security.test.mjs` passed all four IPC registration, permissions, CSP and plugin checks on the combined source.
 

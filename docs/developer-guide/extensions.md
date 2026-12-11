@@ -1,6 +1,6 @@
 # Built-in driver extensions
 
-`anandb-extensions` registers application-linked driver implementations by engine. A manifest declares its ID, extension version, extension API version, compatible application SemVer range, capabilities, permission requests, and optional settings. Browser metadata continues to come from the opened driver and its server version.
+`anovadbstudio-extensions` registers application-linked driver implementations by engine. A manifest declares its ID, extension version, extension API version, compatible application SemVer range, capabilities, permission requests, and optional settings. Browser metadata continues to come from the opened driver and its server version.
 
 The desktop composition root supplies approved permissions as a separate argument when registering the driver. Activation validates the application's settings for the manifest and applies defaults atomically. A driver operation resolves its capability through the active registry, which verifies its declaration and grant. Deactivation blocks new resolutions. Connection owners close existing sessions and jobs before changing a driver's lifecycle.
 

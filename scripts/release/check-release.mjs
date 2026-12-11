@@ -11,10 +11,10 @@ import { stableVersion } from "./versions.mjs";
 
 test("package configuration agrees on product, binary, version and updater defaults", async () => {
   const config = JSON.parse(await readFile("src-tauri/tauri.conf.json", "utf8"));
-  assert.equal(config.productName, "AnAnDB Studio");
+  assert.equal(config.productName, "AnovaDBStudio");
   assert.equal(config.app.windows[0].title, config.productName);
   assert.equal(config.identifier, "cc.ananwanan.anandb");
-  assert.equal(config.mainBinaryName, "anandb");
+  assert.equal(config.mainBinaryName, "anovadbstudio");
   assert.equal(config.version, "../package.json");
   assert.match(stableVersion(), /^\d+\.\d+\.\d+$/);
   assert.equal(config.bundle.createUpdaterArtifacts, false);
@@ -22,13 +22,13 @@ test("package configuration agrees on product, binary, version and updater defau
 });
 
 async function manifestFixture(context) {
-  const parent = await mkdtemp(join(tmpdir(), "anandb-manifest-test-"));
+  const parent = await mkdtemp(join(tmpdir(), "anovadbstudio-manifest-test-"));
   context.after(() => rm(parent, { recursive: true, force: true }));
   const input = join(parent, "packages");
   const output = join(parent, "manifest");
   await mkdir(input);
   const version = stableVersion();
-  const env = { ...process.env, RELEASE_TAG: `v${version}`, GITHUB_REPOSITORY: "ananwanan/AnAnDBStudio" };
+  const env = { ...process.env, RELEASE_TAG: `v${version}`, GITHUB_REPOSITORY: "ananwanan/AnovaDBStudio" };
   const run = () => spawnSync(process.execPath, ["scripts/release/make-manifest.mjs", input, output], {
     env, encoding: "utf8",
   });
@@ -36,7 +36,7 @@ async function manifestFixture(context) {
   const files = [];
   async function populate({ badSignature = false } = {}) {
     for (const [target, spec] of Object.entries(releaseTargets)) {
-      const directory = join(input, `anandb-packages-${target}`);
+      const directory = join(input, `anovadbstudio-packages-${target}`);
       await mkdir(directory);
       const checksums = [];
       async function write(name, content) {

@@ -1,16 +1,16 @@
-# AGENTS.md — AnAnDB Studio
+# AGENTS.md — AnovaDBStudio
 
-This document defines repository-wide instructions for coding agents and contributors working on **AnAnDB Studio**. It applies to the entire repository unless a deeper `AGENTS.md` supplies narrower, compatible instructions.
+This document defines repository-wide instructions for coding agents and contributors working on **AnovaDBStudio**. It applies to the entire repository unless a deeper `AGENTS.md` supplies narrower, compatible instructions.
 
 ## 1. Project identity and state
 
-- Repository: `ananwanan/AnAnDBStudio`
-- Product: **AnAnDB Studio**
+- Repository: `ananwanan/AnovaDBStudio`
+- Product: **AnovaDBStudio**
 - Goal: a professional, cross-platform database management desktop application comparable in workflow ambition to Navicat and DBeaver.
 - Selected stack: **Tauri 2 + Rust (stable) + React + TypeScript + Vite**.
 - The integrated workbench covers SQLite 3, PostgreSQL, MySQL, and MariaDB. Track supported operations and verification in `docs/DEVELOPMENT_PROGRESS.md`.
 - Remote editable rows require driver-validated identities and original values. Keep SQLite, PostgreSQL and MySQL/MariaDB schema transaction boundaries explicit in preview and error handling.
-- Historical note: development began as documentation-only on 2026-11-07. As of 2026-11-08, M0 PRs #1–#5 were merged into `dev`; the M0 GUI/recovery checks were maintainer-reported passed, and integrated Windows/Ubuntu CI succeeded. SQLite M1.1–M1.3/M1.5 backend was integrated via PR #6, with all four jobs successful on [run 42483034461](https://github.com/ananwanan/AnAnDBStudio/actions/runs/42483034461). M1.4 dialog/explorer was merged via PR #7; the maintainer reports local tests and functional verification passed. Integrated M1 final-head CI and desktop acceptance still require review. M2.1 Monaco SQL tabs are implemented on `feat/m2.1-monaco-sql-tabs`; 2026-11-09 Windows/Ubuntu CI (run 42638572278) passed all 4 jobs; GUI acceptance remains pending. See `docs/acceptance/M1.md`.
+- Historical note: development began as documentation-only on 2026-11-07. As of 2026-11-08, M0 PRs #1–#5 were merged into `dev`; the M0 GUI/recovery checks were maintainer-reported passed, and integrated Windows/Ubuntu CI succeeded. SQLite M1.1–M1.3/M1.5 backend was integrated via PR #6, with all four jobs successful on [run 42483034461](https://github.com/ananwanan/AnovaDBStudio/actions/runs/42483034461). M1.4 dialog/explorer was merged via PR #7; the maintainer reports local tests and functional verification passed. Integrated M1 final-head CI and desktop acceptance still require review. M2.1 Monaco SQL tabs are implemented on `feat/m2.1-monaco-sql-tabs`; 2026-11-09 Windows/Ubuntu CI (run 42638572278) passed all 4 jobs; GUI acceptance remains pending. See `docs/acceptance/M1.md`.
 - `README.md` is the product/roadmap source of truth. Do not mark planned features as implemented without evidence.
 
 ## 2. Roadmap and task boundaries
@@ -72,11 +72,11 @@ Database driver contracts
 
 - `src/` — React application: workbench, editor, grid, explorer, stores, services.
 - `src-tauri/` — desktop shell, permissions/capabilities, commands, state.
-- `crates/anandb-core/` — driver traits and common models.
-- `crates/anandb-query/` — query jobs, pagination, cancellation, result protocol.
-- `crates/anandb-driver-sqlite/` — rusqlite implementation.
-- `crates/anandb-driver-pg/` and `crates/anandb-driver-mysql/` — engine capabilities, typed queries, editable rows, and schema operations.
-- `crates/anandb-ssh/` and `crates/anandb-extensions/` — verified SSH tunnels and the built-in driver registry.
+- `crates/anovadbstudio-core/` — driver traits and common models.
+- `crates/anovadbstudio-query/` — query jobs, pagination, cancellation, result protocol.
+- `crates/anovadbstudio-driver-sqlite/` — rusqlite implementation.
+- `crates/anovadbstudio-driver-pg/` and `crates/anovadbstudio-driver-mysql/` — engine capabilities, typed queries, editable rows, and schema operations.
+- `crates/anovadbstudio-ssh/` and `crates/anovadbstudio-extensions/` — verified SSH tunnels and the built-in driver registry.
 - `tests/` and `docs/acceptance/` — regression and acceptance evidence.
 
 Never create empty placeholder crates just to match this diagram.
@@ -183,7 +183,8 @@ For milestone closeout, add or update `docs/acceptance/MX.md` with environment, 
 
 ## 11. Release engineering
 
-- The application identity is AnAnDB Studio, executable `anandb`, bundle identifier `cc.ananwanan.anandb`. Keep this identity stable across packaging targets. See the [upgrade and recovery guide](docs/user-guide/install.md) before changing profile paths.
+- The application identity is AnovaDBStudio, executable `anovadbstudio`, bundle identifier `cc.ananwanan.anandb`. The bundle identifier is retained for existing user profiles; keep it stable across packaging targets. See the [upgrade and recovery guide](docs/user-guide/install.md) before changing profile paths.
+- The previous bundle identifiers, existing WebView storage keys, credential vault service name, and `ANANDB_UPDATE_URL` / `ANANDB_UPDATE_PUBLIC_KEY` repository variables are compatibility contracts, not current product branding. Do not rename them without a tested migration and release plan.
 - Keep the package and Rust version in sync. Default packages ship with in-app updates disabled. Signed release artifacts require a protected environment and must verify against the build-time public key and announced version.
 - Keep lifecycle diagnostics local and use fixed event codes. Credentials, SQL, database contents and user paths belong outside diagnostics.
 - Packaging workflows prepare and upload testable artifacts. Follow the [maintainer release procedure](docs/release/maintainer.md) for the manual release gate and [third-party license notes](docs/release/third-party-licenses.md) for distribution.

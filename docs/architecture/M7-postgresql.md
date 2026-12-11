@@ -1,6 +1,6 @@
 # M7 PostgreSQL 架构
 
-anandb-core 定义远程驱动契约、能力、错误、值编码和元数据。anandb-query 管理每次远程连接独占的工作线程及匿名磁盘结果。anandb-driver-pg 维护一个 tokio-postgres 连接及其 I/O runtime。Tauri 注册表建立和销毁会话。SQLite 保留既有驱动及 IPC。
+anovadbstudio-core 定义远程驱动契约、能力、错误、值编码和元数据。anovadbstudio-query 管理每次远程连接独占的工作线程及匿名磁盘结果。anovadbstudio-driver-pg 维护一个 tokio-postgres 连接及其 I/O runtime。Tauri 注册表建立和销毁会话。SQLite 保留既有驱动及 IPC。
 
 ## 连接与凭据
 

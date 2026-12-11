@@ -21,7 +21,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 const invokeMock = vi.mocked(invoke);
 
 const validAppInfo = {
-    appName: "AnAnDB Studio",
+    appName: "AnovaDBStudio",
     version: "0.1.0",
     protocolVersion: 1,
 };
@@ -60,7 +60,7 @@ describe("typed IPC", () => {
 
     it("rejects invalid response shapes", async () => {
         invokeMock.mockResolvedValue({
-            appName: "AnAnDB Studio",
+            appName: "AnovaDBStudio",
             version: 123,
             protocolVersion: 1,
         });

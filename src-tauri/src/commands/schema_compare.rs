@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use anandb_driver_sqlite::schema_sync::{SchemaSyncPreview, preview_schema_sync};
+use anovadbstudio_driver_sqlite::schema_sync::{SchemaSyncPreview, preview_schema_sync};
 use tauri::State;
 
 use crate::{

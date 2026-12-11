@@ -81,92 +81,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "anandb-core"
-version = "0.1.0"
+name = "android_system_properties"
+version = "0.1.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ae221649c9976a6f6c56ae1facf410f3ddb33cc661c4b7b61020a912d4237fbc"
 dependencies = [
- "serde",
+ "libc",
 ]
 
 [[package]]
-name = "anandb-driver-mysql"
+name = "anovadbstudio"
 version = "0.1.0"
 dependencies = [
- "anandb-core",
- "mysql_async",
- "serde",
- "tokio",
-]
-
-[[package]]
-name = "anandb-driver-pg"
-version = "0.1.0"
-dependencies = [
- "anandb-core",
- "chrono",
- "futures-util",
- "native-tls",
- "postgres-native-tls",
- "serde",
- "serde_json",
- "tokio",
- "tokio-postgres",
-]
-
-[[package]]
-name = "anandb-driver-sqlite"
-version = "0.1.0"
-dependencies = [
- "csv-core",
- "fallible-iterator 0.3.0",
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "anandb-extensions"
-version = "0.1.0"
-dependencies = [
- "semver",
- "serde",
-]
-
-[[package]]
-name = "anandb-query"
-version = "0.1.0"
-dependencies = [
- "anandb-core",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "anandb-ssh"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "hmac 0.12.1",
- "rand 0.10.4",
- "russh",
- "sha1 0.10.7",
- "tempfile",
- "tokio",
- "zeroize",
-]
-
-[[package]]
-name = "anandbstudio"
-version = "0.1.0"
-dependencies = [
- "anandb-core",
- "anandb-driver-mysql",
- "anandb-driver-pg",
- "anandb-driver-sqlite",
- "anandb-extensions",
- "anandb-query",
- "anandb-ssh",
+ "anovadbstudio-core",
+ "anovadbstudio-driver-mysql",
+ "anovadbstudio-driver-pg",
+ "anovadbstudio-driver-sqlite",
+ "anovadbstudio-extensions",
+ "anovadbstudio-query",
+ "anovadbstudio-ssh",
  "base64 0.23.1",
  "keyring",
  "reqwest",
@@ -184,12 +117,79 @@ dependencies = [
 ]
 
 [[package]]
-name = "android_system_properties"
-version = "0.1.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ae221649c9976a6f6c56ae1facf410f3ddb33cc661c4b7b61020a912d4237fbc"
+name = "anovadbstudio-core"
+version = "0.1.0"
 dependencies = [
- "libc",
+ "serde",
+]
+
+[[package]]
+name = "anovadbstudio-driver-mysql"
+version = "0.1.0"
+dependencies = [
+ "anovadbstudio-core",
+ "mysql_async",
+ "serde",
+ "tokio",
+]
+
+[[package]]
+name = "anovadbstudio-driver-pg"
+version = "0.1.0"
+dependencies = [
+ "anovadbstudio-core",
+ "chrono",
+ "futures-util",
+ "native-tls",
+ "postgres-native-tls",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-postgres",
+]
+
+[[package]]
+name = "anovadbstudio-driver-sqlite"
+version = "0.1.0"
+dependencies = [
+ "csv-core",
+ "fallible-iterator 0.3.0",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "anovadbstudio-extensions"
+version = "0.1.0"
+dependencies = [
+ "semver",
+ "serde",
+]
+
+[[package]]
+name = "anovadbstudio-query"
+version = "0.1.0"
+dependencies = [
+ "anovadbstudio-core",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "anovadbstudio-ssh"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "hmac 0.12.1",
+ "rand 0.10.4",
+ "russh",
+ "sha1 0.10.7",
+ "tempfile",
+ "tokio",
+ "zeroize",
 ]
 
 [[package]]

@@ -16,13 +16,13 @@ describe("getAppInfo", () => {
 
   it("invokes the registered Tauri command and returns a validated response", async () => {
     invokeMock.mockResolvedValue({
-      appName: "AnAnDB Studio",
+      appName: "AnovaDBStudio",
       version: "0.1.0",
       protocolVersion: 1,
     });
 
     await expect(getAppInfo()).resolves.toEqual({
-      appName: "AnAnDB Studio",
+      appName: "AnovaDBStudio",
       version: "0.1.0",
       protocolVersion: 1,
     });
@@ -30,7 +30,7 @@ describe("getAppInfo", () => {
     expect(invokeMock).toHaveBeenCalledTimes(1);
   });
 
-  it.each([null, [], {}, { appName: "AnAnDB Studio", version: 1, protocolVersion: 1 }])(
+  it.each([null, [], {}, { appName: "AnovaDBStudio", version: 1, protocolVersion: 1 }])(
     "rejects an invalid IPC response: %j",
     async (response) => {
       invokeMock.mockResolvedValue(response);
@@ -40,7 +40,7 @@ describe("getAppInfo", () => {
 
   it("rejects unsupported protocol versions", async () => {
     invokeMock.mockResolvedValue({
-      appName: "AnAnDB Studio",
+      appName: "AnovaDBStudio",
       version: "0.1.0",
       protocolVersion: 2,
     });

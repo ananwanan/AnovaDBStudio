@@ -117,7 +117,7 @@ export function DataGrid({ connectionId, info, pageSize, baseOffset = 0, onCance
         const number = baseOffset + (node?.rowIndex ?? -1) + 1;
         return data && access.change(data)?.kind === "delete" ? `待删除 ${number}` : number;
       },
-      cellClassRules: { "anandb-row-deleted": ({ data }) => !!data && access.change(data)?.kind === "delete" },
+      cellClassRules: { "anovadbstudio-row-deleted": ({ data }) => !!data && access.change(data)?.kind === "delete" },
     },
     ...info.columns.map((name, index): ColDef<BrowseRow> => ({
       colId: String(index),
@@ -150,9 +150,9 @@ export function DataGrid({ connectionId, info, pageSize, baseOffset = 0, onCance
       suppressKeyboardEvent: ({ event, editing }) => editing || event.isComposing || event.keyCode === 229 ||
         (!event.ctrlKey && !event.metaKey && !event.altKey && (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete")),
       cellClassRules: {
-        "anandb-cell-modified": ({ data }) => !!data && !!access.delta(data, index),
-        "anandb-row-deleted": ({ data }) => !!data && access.change(data)?.kind === "delete",
-        "anandb-cell-selected": ({ node }) => {
+        "anovadbstudio-cell-modified": ({ data }) => !!data && !!access.delta(data, index),
+        "anovadbstudio-row-deleted": ({ data }) => !!data && access.change(data)?.kind === "delete",
+        "anovadbstudio-cell-selected": ({ node }) => {
           if (!selection.current || node.rowIndex === null) return false;
           const { top, bottom, left, right } = bounds(selection.current);
           return node.rowIndex >= top && node.rowIndex <= bottom && index >= left && index <= right;

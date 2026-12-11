@@ -22,7 +22,7 @@ vi.mock("@/lib/edit-lifecycle", async (importOriginal) => ({
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(getAppInfo).mockResolvedValue({ appName: "AnAnDB Studio", version: "0.1.0", protocolVersion: 1 });
+  vi.mocked(getAppInfo).mockResolvedValue({ appName: "AnovaDBStudio", version: "0.1.0", protocolVersion: 1 });
 });
 afterEach(cleanup);
 

@@ -33,7 +33,7 @@ pub(crate) fn install_panic_hook() {
     // The panic payload or backtrace may contain connection details or SQL.
     std::panic::set_hook(Box::new(|_| {
         record(Event::Panic);
-        eprintln!("AnAnDB Studio encountered an internal error.");
+        eprintln!("AnovaDBStudio encountered an internal error.");
     }));
 }
 

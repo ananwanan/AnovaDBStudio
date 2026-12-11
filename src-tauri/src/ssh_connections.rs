@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use anandb_ssh::{DatabaseEndpoint, SshAuthentication, SshConfig, Tunnel};
+use anovadbstudio_ssh::{DatabaseEndpoint, SshAuthentication, SshConfig, Tunnel};
 use serde::{Deserialize, Serialize};
 use tauri::{State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;

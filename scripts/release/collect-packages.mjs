@@ -25,7 +25,7 @@ async function copy(source, name) {
 for (const asset of releaseAssets(stableVersion(), spec)) {
   const directory = join(root, asset.directory);
   if (asset.role === "app") {
-    const app = await stat(join(directory, "AnAnDB Studio.app"));
+    const app = await stat(join(directory, "AnovaDBStudio.app"));
     if (!app.isDirectory()) throw new Error("Expected a macOS application bundle");
     if (!signed) continue; // The DMG contains this app.
   }

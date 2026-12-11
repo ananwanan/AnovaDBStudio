@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use anandb_core::{BrowseRequest, Dialect, QueryRequest, SchemaObjectKind, SchemaSnapshot};
-use anandb_extensions::{Capability, Engine};
-use anandb_query::{
+use anovadbstudio_core::{BrowseRequest, Dialect, QueryRequest, SchemaObjectKind, SchemaSnapshot};
+use anovadbstudio_extensions::{Capability, Engine};
+use anovadbstudio_query::{
     ResultPage,
     worker::{JobStatus, SessionWorker, TablePage},
 };

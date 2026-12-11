@@ -5,10 +5,10 @@ use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use anandb_core::{ConnectionConfig, DatabaseError, DatabaseInfo, Dialect, ErrorKind};
-use anandb_driver_mysql::MySqlConnection;
-use anandb_driver_pg::PostgresConnection;
-use anandb_query::worker::SessionWorker;
+use anovadbstudio_core::{ConnectionConfig, DatabaseError, DatabaseInfo, Dialect, ErrorKind};
+use anovadbstudio_driver_mysql::MySqlConnection;
+use anovadbstudio_driver_pg::PostgresConnection;
+use anovadbstudio_query::worker::SessionWorker;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, AppErrorCode};

@@ -38,7 +38,7 @@ describe("StatusBar IPC indicator", () => {
   it("shows the protocol after a successful typed IPC call", async () => {
     isTauriMock.mockReturnValue(true);
     getAppInfoMock.mockResolvedValue({
-      appName: "AnAnDB Studio",
+      appName: "AnovaDBStudio",
       version: "0.1.0",
       protocolVersion: 1,
     });

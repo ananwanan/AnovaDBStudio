@@ -21,15 +21,15 @@ pnpm tauri dev
 
 ```sh
 docker compose -f tests/integration/compose.yaml up -d --wait
-ANANDB_TEST_PG_HOST=127.0.0.1 ANANDB_TEST_PG_PORT=15432 ANANDB_TEST_PG_DATABASE=anandb_test \
-  ANANDB_TEST_PG_USER=anandb_test ANANDB_TEST_PG_PASSWORD=anandb_fixture_password \
-  cargo test --locked -p anandb-driver-pg --test live
+ANOVADBSTUDIO_TEST_PG_HOST=127.0.0.1 ANOVADBSTUDIO_TEST_PG_PORT=15432 ANOVADBSTUDIO_TEST_PG_DATABASE=anovadbstudio_test \
+  ANOVADBSTUDIO_TEST_PG_USER=anovadbstudio_test ANOVADBSTUDIO_TEST_PG_PASSWORD=anovadbstudio_fixture_password \
+  cargo test --locked -p anovadbstudio-driver-pg --test live
 
 for fixture in mysql:13306 mariadb:13307; do
-  ANANDB_MYSQL_HOST=127.0.0.1 ANANDB_MYSQL_PORT="${fixture#*:}" ANANDB_MYSQL_DATABASE=anandb_test \
-    ANANDB_MYSQL_USERNAME=anandb_test ANANDB_MYSQL_PASSWORD=anandb_fixture_password \
-    ANANDB_MYSQL_EXPECT_DIALECT="${fixture%:*}" \
-    cargo test --locked -p anandb-driver-mysql --test server --test trigger -- --ignored
+  ANOVADBSTUDIO_MYSQL_HOST=127.0.0.1 ANOVADBSTUDIO_MYSQL_PORT="${fixture#*:}" ANOVADBSTUDIO_MYSQL_DATABASE=anovadbstudio_test \
+    ANOVADBSTUDIO_MYSQL_USERNAME=anovadbstudio_test ANOVADBSTUDIO_MYSQL_PASSWORD=anovadbstudio_fixture_password \
+    ANOVADBSTUDIO_MYSQL_EXPECT_DIALECT="${fixture%:*}" \
+    cargo test --locked -p anovadbstudio-driver-mysql --test server --test trigger -- --ignored
 done
 docker compose -f tests/integration/compose.yaml down -v
 ```

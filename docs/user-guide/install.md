@@ -1,6 +1,6 @@
 # 安装、升级与恢复
 
-发布工程的工件可在维护者授权发布后从 GitHub Releases 下载。Actions 里的构建工件用于测试，应按运行记录核对签名和状态。先确认系统和处理器架构，再从同一 Release 的 `SHA256SUMS.txt` 或验证工件中的 `SHA256SUMS-*.txt` 核对校验值。 [AnAnDBStudio Releases](https://github.com/ananwanan/AnAnDBStudio/releases)
+发布工程的工件可在维护者授权发布后从 GitHub Releases 下载。Actions 里的构建工件用于测试，应按运行记录核对签名和状态。先确认系统和处理器架构，再从同一 Release 的 `SHA256SUMS.txt` 或验证工件中的 `SHA256SUMS-*.txt` 核对校验值。 [AnovaDBStudio Releases](https://github.com/ananwanan/AnovaDBStudio/releases)
 
 | 系统 | 安装方式 |
 | --- | --- |
@@ -9,11 +9,13 @@
 | Debian / Ubuntu | 用 `sudo apt install ./<包名>.deb` 安装，让系统解析 GTK 和 WebKitGTK 依赖。 |
 | Fedora / RPM 系发行版 | 用 `sudo dnf install ./<包名>.rpm` 安装。先确认系统提供 WebKitGTK 4.1。 |
 | Linux x86_64 AppImage | 赋予 AppImage 执行权限后运行。若系统缺少 FUSE 2，安装发行版对应运行库，或使用该发行版支持的安装包。 |
-| macOS 11 或更高版本 | 打开与 Intel 或 Apple Silicon 匹配的 DMG，把 AnAnDB Studio 拖到应用程序目录。 |
+| macOS 11 或更高版本 | 打开与 Intel 或 Apple Silicon 匹配的 DMG，把 AnovaDBStudio 拖到应用程序目录。 |
 
 Windows 安装器检查 WebView2 Evergreen 并在需要时引导安装；联网受限的组织可提前部署对应架构的离线官方运行库。Linux 发布包在 Ubuntu 24.04 系列环境构建，仍需在目标发行版验证其 WebKitGTK 4.1 和 glibc 兼容性。ARM64 Linux 当前产物为 deb 和 rpm。 [Tauri 系统依赖](https://v2.tauri.app/start/prerequisites/) · [WebView2 下载](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## 从旧标识升级
+
+项目现统一使用 AnovaDBStudio，主程序为 `anovadbstudio` / `anovadbstudio.exe`。为兼容原有配置，当前 bundle identifier `cc.ananwanan.anandb`、旧版 WebView 存储键和系统凭据服务名称保留不变。安装包、可执行文件和应用目录名称已经变化；覆盖安装、快捷方式、旧版卸载条目及凭据恢复仍需在各目标平台实测。升级前请保存 SQL 草稿，备份配置，并保留旧版安装包；不要在确认新版可恢复数据之前删除旧版配置。
 
 旧预览版的应用标识为 `com.ananwanan.anandbstudio`。升级前关闭旧版并保留其安装包和用户配置。Windows 和 Linux 若已有旧版 WebView 本地数据目录，新版会原地复用该目录，以保留主题、Dockview 布局和由旧版保存的 SQL 草稿。两个版本避免同时使用该 WebView 配置。安装器身份变化后，旧版的卸载条目可能继续存在。完成恢复确认后可单独卸载旧应用。
 

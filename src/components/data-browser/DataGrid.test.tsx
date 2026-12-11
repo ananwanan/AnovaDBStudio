@@ -53,7 +53,7 @@ it("renders duplicate columns and typed data and copies a rectangular selection 
     fireEvent.click(cell(first));
     fireEvent.mouseDown(cell(last), { shiftKey: true });
     fireEvent.click(cell(last), { shiftKey: true });
-    await waitFor(() => expect(view.container.querySelectorAll(".anandb-cell-selected")).toHaveLength(4));
+    await waitFor(() => expect(view.container.querySelectorAll(".anovadbstudio-cell-selected")).toHaveLength(4));
     fireEvent.click(screen.getByRole("button", { name: "复制" }));
     await waitFor(() => expect(copy).toHaveBeenCalledWith("9223372036854775807\t猫\nNULL\tX'00ff'"));
     fireEvent.click(screen.getByRole("button", { name: "导出 CSV" }));

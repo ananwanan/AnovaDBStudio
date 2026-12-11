@@ -8,8 +8,8 @@ use std::{
     },
 };
 
-use anandb_extensions::Capability;
-use anandb_query::ExportFormat as RemoteExportFormat;
+use anovadbstudio_extensions::Capability;
+use anovadbstudio_query::ExportFormat as RemoteExportFormat;
 
 use serde::Deserialize;
 use tauri::{State, WebviewWindow};

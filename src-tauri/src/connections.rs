@@ -6,9 +6,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 
-use anandb_driver_sqlite::browse::{BrowseError, BrowseErrorKind, Page, ResultInfo, TableRequest};
-use anandb_driver_sqlite::edit::{EditRequest, EditResult};
-use anandb_driver_sqlite::{OpenMode, SchemaSnapshot, SqliteDatabase, SqliteError};
+use anovadbstudio_driver_sqlite::browse::{BrowseError, BrowseErrorKind, Page, ResultInfo, TableRequest};
+use anovadbstudio_driver_sqlite::edit::{EditRequest, EditResult};
+use anovadbstudio_driver_sqlite::{OpenMode, SchemaSnapshot, SqliteDatabase, SqliteError};
 use serde::Serialize;
 
 use crate::error::{AppError, AppErrorCode};
@@ -25,14 +25,14 @@ pub struct ConnectionInfo {
 }
 
 struct ManagedConnection {
-    worker: Arc<anandb_driver_sqlite::worker::ConnectionWorker>,
+    worker: Arc<anovadbstudio_driver_sqlite::worker::ConnectionWorker>,
     info: ConnectionInfo,
     path: PathBuf,
     closing: bool,
 }
 
 struct RestoreReservation {
-    registry: Arc<anandb_driver_sqlite::tools::TaskRegistry>,
+    registry: Arc<anovadbstudio_driver_sqlite::tools::TaskRegistry>,
     job: String,
 }
 
@@ -112,7 +112,7 @@ impl ConnectionManager {
             id,
             ManagedConnection {
                 worker: Arc::new(
-                    anandb_driver_sqlite::worker::ConnectionWorker::new(database)
+                    anovadbstudio_driver_sqlite::worker::ConnectionWorker::new(database)
                         .map_err(|_| internal_error())?,
                 ),
                 info: info.clone(),
@@ -135,7 +135,7 @@ impl ConnectionManager {
     pub(crate) fn worker(
         &self,
         id: &str,
-    ) -> Result<Arc<anandb_driver_sqlite::worker::ConnectionWorker>, AppError> {
+    ) -> Result<Arc<anovadbstudio_driver_sqlite::worker::ConnectionWorker>, AppError> {
         let number = parse_connection_id(id)?;
         self.connections
             .lock()
@@ -156,9 +156,9 @@ impl ConnectionManager {
         id: String,
         source: PathBuf,
         timeout_ms: u64,
-        registry: Arc<anandb_driver_sqlite::tools::TaskRegistry>,
+        registry: Arc<anovadbstudio_driver_sqlite::tools::TaskRegistry>,
     ) -> Result<String, AppError> {
-        use anandb_driver_sqlite::tools::ToolRequest;
+        use anovadbstudio_driver_sqlite::tools::ToolRequest;
 
         let number = parse_connection_id(&id)?;
         let source = source.canonicalize().map_err(|_| {
@@ -248,7 +248,7 @@ impl ConnectionManager {
         &self,
         id: String,
         job_id: String,
-    ) -> Result<anandb_driver_sqlite::worker::JobSnapshot, AppError> {
+    ) -> Result<anovadbstudio_driver_sqlite::worker::JobSnapshot, AppError> {
         self.worker(&id)?.poll(&job_id).map_err(query_error)
     }
     pub fn cancel_query(&self, id: String, job_id: String) -> Result<(), AppError> {
@@ -419,7 +419,7 @@ mod tests {
                 .expect("clock is valid")
                 .as_nanos();
             let directory =
-                std::env::temp_dir().join(format!("anandb-m12-{}-{stamp}", std::process::id()));
+                std::env::temp_dir().join(format!("anovadbstudio-m12-{}-{stamp}", std::process::id()));
             fs::create_dir(&directory).unwrap();
             let path = directory.join("sample.sqlite");
             let database = rusqlite::Connection::open(&path).unwrap();
@@ -461,7 +461,7 @@ mod tests {
 
     #[test]
     fn restore_waits_until_other_workers_to_the_same_file_have_closed() {
-        use anandb_driver_sqlite::{schema_change::SchemaChange, tools::TaskRegistry};
+        use anovadbstudio_driver_sqlite::{schema_change::SchemaChange, tools::TaskRegistry};
         use std::{
             sync::mpsc,
             thread,
@@ -660,7 +660,7 @@ mod tests {
 
     #[test]
     fn edits_validate_connection_ownership_and_session_lifetime() {
-        use anandb_driver_sqlite::edit::Change;
+        use anovadbstudio_driver_sqlite::edit::Change;
 
         let fixture = Fixture::new();
         let registry = ConnectionManager::default();

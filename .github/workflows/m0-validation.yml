@@ -130,10 +130,10 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          if (-not (Test-Path target/release/anandb.exe)) {
+          if (-not (Test-Path target/release/anovadbstudio.exe)) {
             throw "Release executable missing"
           }
 
       - name: Verify Unix executable
         if: runner.os != 'Windows'
-        run: test -x target/release/anandb
+        run: test -x target/release/anovadbstudio

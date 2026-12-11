@@ -31,4 +31,4 @@ if (process.platform === "darwin") {
   for (const name of ["APPLE_CERTIFICATE", "APPLE_CERTIFICATE_PASSWORD", "APPLE_SIGNING_IDENTITY",
     "APPLE_API_ISSUER", "APPLE_API_KEY", "APPLE_API_KEY_PATH"]) required(name);
 }
-writeFileSync(join(required("RUNNER_TEMP"), "anandb-signing.json"), JSON.stringify(config), { mode: 0o600 });
+writeFileSync(join(required("RUNNER_TEMP"), "anovadbstudio-signing.json"), JSON.stringify(config), { mode: 0o600 });

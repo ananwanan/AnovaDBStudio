@@ -8,7 +8,7 @@ use std::{
     },
 };
 
-use anandb_driver_sqlite::{
+use anovadbstudio_driver_sqlite::{
     browse::TableRequest,
     tools::{
         Conflict, DumpMode, Maintenance, RecordOptions, TaskRegistry, TaskSnapshot, ToolError,
@@ -123,7 +123,7 @@ pub async fn pick_sqlite_tool_file(
                 .blocking_pick_file(),
             Mode::Output => dialog
                 .set_title("保存 SQLite 工具输出文件")
-                .set_file_name(format!("anandb-export.{}", extensions[0]))
+                .set_file_name(format!("anovadbstudio-export.{}", extensions[0]))
                 .blocking_save_file(),
         };
         selected

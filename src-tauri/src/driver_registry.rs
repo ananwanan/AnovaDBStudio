@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-use anandb_extensions::{
+use anovadbstudio_extensions::{
     Capability, DriverRegistry, EXTENSION_API_VERSION, Engine, Manifest, Permission, RegistryError,
     Version, VersionReq,
 };

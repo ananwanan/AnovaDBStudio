@@ -83,7 +83,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           if ([string]::IsNullOrWhiteSpace($env:WINDOWS_CERTIFICATE)) { throw "Missing Windows signing certificate" }
-          $certificate = [IO.Path]::Combine($env:RUNNER_TEMP, "anandb-codesign.pfx")
+          $certificate = [IO.Path]::Combine($env:RUNNER_TEMP, "anovadbstudio-codesign.pfx")
           [IO.File]::WriteAllBytes($certificate, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
           try {
             $password = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
@@ -103,8 +103,8 @@ jobs:
           set -eu
           test -n "$APPLE_API_KEY_BASE64"
           umask 077
-          node -e 'require("fs").writeFileSync(process.env.RUNNER_TEMP + "/anandb-notary.p8", Buffer.from(process.env.APPLE_API_KEY_BASE64, "base64"))'
-          printf 'APPLE_API_KEY_PATH=%s\n' "$RUNNER_TEMP/anandb-notary.p8" >> "$GITHUB_ENV"
+          node -e 'require("fs").writeFileSync(process.env.RUNNER_TEMP + "/anovadbstudio-notary.p8", Buffer.from(process.env.APPLE_API_KEY_BASE64, "base64"))'
+          printf 'APPLE_API_KEY_PATH=%s\n' "$RUNNER_TEMP/anovadbstudio-notary.p8" >> "$GITHUB_ENV"
       - name: Build installers
         shell: bash
         env:
@@ -121,7 +121,7 @@ jobs:
           read -r -a bundles <<< "$BUNDLE_TYPES"
           if [[ "$SIGNED" == true ]]; then
             node scripts/release/prepare-signing.mjs
-            pnpm tauri build --ci --target "$BUNDLE_TARGET" --config "$RUNNER_TEMP/anandb-signing.json" --features signed-updater --bundles "${bundles[@]}" -- --locked
+            pnpm tauri build --ci --target "$BUNDLE_TARGET" --config "$RUNNER_TEMP/anovadbstudio-signing.json" --features signed-updater --bundles "${bundles[@]}" -- --locked
           else
             pnpm tauri build --ci --no-sign --target "$BUNDLE_TARGET" --bundles "${bundles[@]}" -- --locked
           fi
@@ -143,18 +143,18 @@ jobs:
         shell: bash
         run: |
           set -eu
-          app="target/$BUNDLE_TARGET/release/bundle/macos/AnAnDB Studio.app"
+          app="target/$BUNDLE_TARGET/release/bundle/macos/AnovaDBStudio.app"
           codesign --verify --strict --deep "$app"
           xcrun stapler validate "$app"
       - name: Collect artifacts and checksums
         run: node scripts/release/collect-packages.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: anandb-packages-${{ matrix.target }}
+          name: anovadbstudio-packages-${{ matrix.target }}
           path: release-artifacts/
           if-no-files-found: error
           retention-days: 14
       - name: Remove transient signing files
         if: always() && runner.os == 'macOS'
         shell: bash
-        run: rm -f "$RUNNER_TEMP/anandb-notary.p8" "$RUNNER_TEMP/anandb-signing.json"
+        run: rm -f "$RUNNER_TEMP/anovadbstudio-notary.p8" "$RUNNER_TEMP/anovadbstudio-signing.json"

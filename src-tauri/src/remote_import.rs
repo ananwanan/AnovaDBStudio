@@ -1,7 +1,7 @@
 //! Bounded named-record decoding for atomic remote insert batches.
 use std::{collections::BTreeMap, fmt, io::Read};
 
-use anandb_core::{DatabaseError, DatabaseValue, Dialect, MAX_CELL_BYTES};
+use anovadbstudio_core::{DatabaseError, DatabaseValue, Dialect, MAX_CELL_BYTES};
 use serde::{
     Deserialize, Deserializer,
     de::{self, MapAccess, Visitor},

@@ -15,7 +15,7 @@ pub struct AppInfo {
 #[tauri::command]
 pub fn get_app_info() -> AppInfo {
     AppInfo {
-        app_name: "AnAnDB Studio",
+        app_name: "AnovaDBStudio",
         version: env!("CARGO_PKG_VERSION"),
         protocol_version: IPC_PROTOCOL_VERSION,
     }
@@ -55,7 +55,7 @@ mod tests {
         assert_eq!(
             value,
             serde_json::json!({
-                "appName": "AnAnDB Studio",
+                "appName": "AnovaDBStudio",
                 "version": env!("CARGO_PKG_VERSION"),
                 "protocolVersion": 1
             })

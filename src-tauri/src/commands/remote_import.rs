@@ -6,10 +6,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-use anandb_core::{DatabaseConnection, DatabaseError, Dialect, SchemaObjectKind};
-use anandb_driver_mysql::MySqlConnection;
-use anandb_driver_pg::PostgresConnection;
-use anandb_extensions::Capability;
+use anovadbstudio_core::{DatabaseConnection, DatabaseError, Dialect, SchemaObjectKind};
+use anovadbstudio_driver_mysql::MySqlConnection;
+use anovadbstudio_driver_pg::PostgresConnection;
+use anovadbstudio_extensions::Capability;
 use serde::Serialize;
 use tauri::{State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
@@ -183,7 +183,7 @@ fn apply(driver: &mut dyn DatabaseConnection, batch: PreparedBatch) -> Result<u3
     } = batch;
     match driver.info().dialect {
         Dialect::PostgreSql => {
-            use anandb_driver_pg::edit::{EditRequest, RowChange};
+            use anovadbstudio_driver_pg::edit::{EditRequest, RowChange};
             let pg = (driver as &mut dyn Any)
                 .downcast_mut::<PostgresConnection>()
                 .ok_or_else(|| DatabaseError::invalid("PostgreSQL driver is unavailable"))?;
@@ -200,7 +200,7 @@ fn apply(driver: &mut dyn DatabaseConnection, batch: PreparedBatch) -> Result<u3
             .map(|result| result.inserted)
         }
         Dialect::MySql | Dialect::MariaDb => {
-            use anandb_driver_mysql::edit::{EditRequest, RowChange};
+            use anovadbstudio_driver_mysql::edit::{EditRequest, RowChange};
             let mysql = (driver as &mut dyn Any)
                 .downcast_mut::<MySqlConnection>()
                 .ok_or_else(|| DatabaseError::invalid("MySQL driver is unavailable"))?;

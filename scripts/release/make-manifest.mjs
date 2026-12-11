@@ -51,7 +51,7 @@ async function readSignature(directory, asset) {
   return signature;
 }
 
-const targetDirectories = Object.keys(releaseTargets).map((target) => `anandb-packages-${target}`);
+const targetDirectories = Object.keys(releaseTargets).map((target) => `anovadbstudio-packages-${target}`);
 const downloaded = await readdir(input, { withFileTypes: true });
 exactSet(downloaded.filter((entry) => entry.isDirectory()).map((entry) => entry.name),
   targetDirectories, "Incomplete signed release target coverage");
@@ -59,7 +59,7 @@ exactSet(downloaded.filter((entry) => entry.isDirectory()).map((entry) => entry.
 const platforms = {};
 const checksums = [];
 for (const [target, spec] of Object.entries(releaseTargets)) {
-  const directory = join(input, `anandb-packages-${target}`);
+  const directory = join(input, `anovadbstudio-packages-${target}`);
   const checksumFile = `SHA256SUMS-${spec.platform}.txt`;
   const assets = releaseAssets(version, spec);
   const files = assets.flatMap((asset) => asset.updatable ? [asset.name, `${asset.name}.sig`] : [asset.name]);

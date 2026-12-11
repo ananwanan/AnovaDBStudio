@@ -24,7 +24,7 @@ export function releaseAssets(version, { platform, roles }) {
   return roles.map((role) => {
     const bundle = bundles[role];
     const key = `${platform}-${role}`;
-    return { ...bundle, role, key, name: `AnAnDB-Studio-${version}-${key}${bundle.suffix}` };
+    return { ...bundle, role, key, name: `AnovaDBStudio-${version}-${key}${bundle.suffix}` };
   });
 }
 

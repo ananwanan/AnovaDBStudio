@@ -1,6 +1,6 @@
 # M5–M10 开发进度
 
-M5–M10 以 `15ffe8b` 为开发基线，集成提交 `903fbf6` 已进入 `dev`，并经 PR #12 合入 `main`。进度状态描述当前实现范围，验证证据独立记录。产品正式版本和项目许可由维护者决定。 [合入记录](https://github.com/ananwanan/AnAnDBStudio/pull/12)
+M5–M10 以 `15ffe8b` 为开发基线，集成提交 `903fbf6` 已进入 `dev`，并经 PR #12 合入 `main`。进度状态描述当前实现范围，验证证据独立记录。产品正式版本和项目许可由维护者决定。 [合入记录](https://github.com/ananwanan/AnovaDBStudio/pull/12)
 
 | 子任务 | 状态 | 当前实现与边界 |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ M5–M10 以 `15ffe8b` 为开发基线，集成提交 `903fbf6` 已进入 `dev`�
 | M9.4 | IMPLEMENTED | 格式化、SQL 文件、片段、历史与统计。默认持久化历史摘要，完整 SQL 仅留在当前会话或用户明确保存的文件。 |
 | M9.5 | IMPLEMENTED | 全局搜索、命令面板、快捷键和偏好、连接组织、活动中心。主导航和 SQLite 主要表面支持中英文。个别数据库专用标签仍待统一。 |
 | M9.6 | IMPLEMENTED | 内置驱动注册、许可、版本及能力授权，扩展仅在内置生命周期内工作。 |
-| [M10.1](roadmap/M10.md) | IMPLEMENTED | AnAnDB Studio 品牌、`anandb` 可执行文件、标识、图标、About 及已有配置路径处理。 |
+| [M10.1](roadmap/M10.md) | IMPLEMENTED | AnovaDBStudio 品牌、`anovadbstudio` 可执行文件、标识、图标、About 及已有配置路径处理。 |
 | M10.2 | VERIFICATION_PENDING | Windows MSI、NSIS、WebView2、x64 和 ARM64 构建配置及签名入口。目标安装器待验收。 |
 | M10.3 | VERIFICATION_PENDING | Linux AppImage、deb、rpm 及双架构配置和原生依赖说明。目标安装器待验收。 |
 | M10.4 | VERIFICATION_PENDING | macOS Intel、Apple Silicon、Universal 和 DMG 配置、原生菜单及签名公证入口。正式凭据及工件待验收。 |
@@ -68,6 +68,6 @@ M5–M10 以 `15ffe8b` 为开发基线，集成提交 `903fbf6` 已进入 `dev`�
 | 文件任务 | CSV、TSV、JSON、JSONL、SQL dump、原生备份和恢复 | 四格式结果导出、限额内事务化 JSONL 导入 | 四格式结果导出、限额内事务化 JSONL 导入 |
 | 关系与比较 | 实际外键、普通新表和索引预览 | 实际外键、普通视图同步预览 | 实际外键、普通 InnoDB 新表同步预览 |
 
-新增 Rust workspace 成员为 `anandb-core`、`anandb-query`、`anandb-driver-pg`、`anandb-driver-mysql`、`anandb-ssh` 和 `anandb-extensions`。既有 SQLite 驱动及 Tauri crate 扩展原生工具。前端新增结构设计、SQLite 工具、远程对象与结果、ER、比较、命令面板、活动、语言和更新入口。IPC 命令注册与权限清单由静态审计校验。 [依赖许可](release/third-party-licenses.md) · [IPC 审计](../scripts/m05-security.test.mjs)
+新增 Rust workspace 成员为 `anovadbstudio-core`、`anovadbstudio-query`、`anovadbstudio-driver-pg`、`anovadbstudio-driver-mysql`、`anovadbstudio-ssh` 和 `anovadbstudio-extensions`。既有 SQLite 驱动及 Tauri crate 扩展原生工具。前端新增结构设计、SQLite 工具、远程对象与结果、ER、比较、命令面板、活动、语言和更新入口。IPC 命令注册与权限清单由静态审计校验。 [依赖许可](release/third-party-licenses.md) · [IPC 审计](../scripts/m05-security.test.mjs)
 
 M5–M10 的实现提交可用 `git log --oneline 15ffe8b..903fbf6` 查看。正式发布标签由维护者管理。

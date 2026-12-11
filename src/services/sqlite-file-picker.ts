@@ -4,7 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 /** Returns an OS file path or null when the user cancels. Desktop-only. */
 export async function chooseSqliteFile(): Promise<string | null> {
   if (!isTauri()) {
-    throw new Error("请在 AnAnDB Studio 桌面应用中选择文件。");
+    throw new Error("请在 AnovaDBStudio 桌面应用中选择文件。");
   }
 
   const path = await open({

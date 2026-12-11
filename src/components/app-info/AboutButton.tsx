@@ -79,9 +79,9 @@ function AboutDialog({ close }: { close: () => void }) {
   }
 
   return (
-    <EditModal title="关于 AnAnDB Studio" onCancel={() => { if (!active) close(); }}>
+    <EditModal title="关于 AnovaDBStudio" onCancel={() => { if (!active) close(); }}>
       <div className="flex items-center gap-3 text-sm">
-        <img src="/anandb-icon.png" alt="" width={48} height={48} />
+        <img src="/anovadbstudio-icon.png" alt="" width={48} height={48} />
         {info && <div><p>版本 {info.version}</p><p className="text-xs text-muted-foreground">IPC {info.protocolVersion}</p></div>}
       </div>
       <div className="mt-4 space-y-2 text-sm">

@@ -36,7 +36,7 @@ export function MonacoSqlEditor({ id, language = "sql", value, onChange, onRun, 
 
   useEffect(() => {
     if (!container.current) return;
-    const uri = monaco.Uri.parse(`inmemory://anandb/${encodeURIComponent(id)}.sql`);
+    const uri = monaco.Uri.parse(`inmemory://anovadbstudio/${encodeURIComponent(id)}.sql`);
     const textModel = monaco.editor.createModel(value, "sql", uri);
     model.current = textModel;
     const instance = monaco.editor.create(container.current, {

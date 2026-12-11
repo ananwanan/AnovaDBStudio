@@ -29,7 +29,7 @@ pub fn run() {
         .manage(Arc::new(connections::ConnectionManager::default()))
         .manage(Arc::new(commands::tools::ToolFiles::default()))
         .manage(Arc::new(
-            anandb_driver_sqlite::tools::TaskRegistry::default(),
+            anovadbstudio_driver_sqlite::tools::TaskRegistry::default(),
         ))
         .manage(Arc::new(ssh_connections::SshFiles::default()))
         .manage(Arc::new(remote_connections::RemoteManager::default()))
@@ -109,7 +109,7 @@ pub fn run() {
         }),
         Err(_) => {
             diagnostics::record(diagnostics::Event::StartupFailed);
-            eprintln!("AnAnDB Studio could not start.");
+            eprintln!("AnovaDBStudio could not start.");
             std::process::exit(1);
         }
     }

@@ -1,19 +1,19 @@
 [package]
-name = "anandbstudio"
+name = "anovadbstudio"
 version = "0.1.0"
 description = "Cross-platform database workbench"
 authors = ["ananwanan"]
-homepage = "https://github.com/ananwanan/AnAnDBStudio"
-default-run = "anandb"
+homepage = "https://github.com/ananwanan/AnovaDBStudio"
+default-run = "anovadbstudio"
 edition = "2024"
 
 [[bin]]
-name = "anandb"
+name = "anovadbstudio"
 path = "src/main.rs"
 
 [lib]
 # The library name must differ from the binary name on Windows.
-name = "anandbstudio_lib"
+name = "anovadbstudio_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
@@ -32,14 +32,14 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 same-file = "1.0.6"
 tempfile = "3"
-anandb-driver-sqlite = { path = "../crates/anandb-driver-sqlite" }
-anandb-core = { path = "../crates/anandb-core" }
-anandb-query = { path = "../crates/anandb-query" }
-anandb-driver-mysql = { path = "../crates/anandb-driver-mysql" }
-anandb-driver-pg = { path = "../crates/anandb-driver-pg" }
+anovadbstudio-driver-sqlite = { path = "../crates/anovadbstudio-driver-sqlite" }
+anovadbstudio-core = { path = "../crates/anovadbstudio-core" }
+anovadbstudio-query = { path = "../crates/anovadbstudio-query" }
+anovadbstudio-driver-mysql = { path = "../crates/anovadbstudio-driver-mysql" }
+anovadbstudio-driver-pg = { path = "../crates/anovadbstudio-driver-pg" }
 
-anandb-ssh = { path = "../crates/anandb-ssh" }
-anandb-extensions = { path = "../crates/anandb-extensions" }
+anovadbstudio-ssh = { path = "../crates/anovadbstudio-ssh" }
+anovadbstudio-extensions = { path = "../crates/anovadbstudio-extensions" }
 uuid = { version = "1", features = ["v4"] }
 zeroize = "1"
 

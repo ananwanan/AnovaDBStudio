@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use anandb_core::{Dialect, SchemaObjectKind};
-use anandb_extensions::Capability;
+use anovadbstudio_core::{Dialect, SchemaObjectKind};
+use anovadbstudio_extensions::Capability;
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
@@ -137,7 +137,7 @@ fn plan(
             .iter()
             .map(|column| column.name.clone())
             .collect::<Vec<_>>();
-        let sql = anandb_driver_pg::schema_sync::create_view_preview(
+        let sql = anovadbstudio_driver_pg::schema_sync::create_view_preview(
             &request.target_namespace,
             &object.name,
             &columns,
@@ -153,7 +153,7 @@ fn plan(
             ],
         })
     } else {
-        let sql = anandb_driver_mysql::schema_sync::create_table_preview(
+        let sql = anovadbstudio_driver_mysql::schema_sync::create_table_preview(
             &request.target_namespace,
             &object.name,
             &definition,

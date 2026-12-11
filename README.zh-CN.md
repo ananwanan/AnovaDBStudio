@@ -1,4 +1,4 @@
-# AnAnDB Studio
+# AnovaDBStudio
 
 [English](README.md)
 
@@ -6,7 +6,7 @@
 
 [![桌面平台](https://img.shields.io/badge/desktop-Windows%20%7C%20Linux%20%7C%20macOS-informational)](#技术栈)
 
-AnAnDB Studio（仓库：`AnAnDBStudio`）定位为类似 **Navicat / DBeaver** 的专业数据库管理器，采用 **Tauri 2 + Rust + React + TypeScript** 构建。工作台支持 SQLite 3、PostgreSQL、MySQL 和 MariaDB。
+AnovaDBStudio（仓库：`AnovaDBStudio`）定位为类似 **Navicat / DBeaver** 的专业数据库管理器，采用 **Tauri 2 + Rust + React + TypeScript** 构建。工作台支持 SQLite 3、PostgreSQL、MySQL 和 MariaDB。
 
 M0–M10 的实现已包含在 `dev` 和 `main`。当前构建版本为 `0.1.0`，稳定发布目标为 `v1.0.0`。跨平台安装、签名更新和部分数据库场景仍待验收。 [构建版本](package.json) · [开发进度](docs/DEVELOPMENT_PROGRESS.md) · [待验事项](docs/PENDING_VALIDATION.md)
 
@@ -72,13 +72,13 @@ React + TypeScript
 src/                       React 工作台、服务、状态与本地化
 src-tauri/                  原生命令、权限与桌面打包
 crates/
-  anandb-core/              驱动契约与类型化值
-  anandb-query/             查询任务、分页与导出
-  anandb-driver-sqlite/     SQLite 驱动与文件工具
-  anandb-driver-pg/         PostgreSQL 驱动
-  anandb-driver-mysql/      MySQL 和 MariaDB 驱动
-  anandb-ssh/               SSH 隧道与主机密钥验证
-  anandb-extensions/        内置驱动注册与权限
+  anovadbstudio-core/              驱动契约与类型化值
+  anovadbstudio-query/             查询任务、分页与导出
+  anovadbstudio-driver-sqlite/     SQLite 驱动与文件工具
+  anovadbstudio-driver-pg/         PostgreSQL 驱动
+  anovadbstudio-driver-mysql/      MySQL 和 MariaDB 驱动
+  anovadbstudio-ssh/               SSH 隧道与主机密钥验证
+  anovadbstudio-extensions/        内置驱动注册与权限
 tests/integration/          数据库测试数据
 docs/                       指南、架构、里程碑与验收
 .github/workflows/          持续集成、桌面打包与发布准备
@@ -156,9 +156,9 @@ pnpm tauri dev
 
 | 字段 | 值 |
 | --- | --- |
-| 产品 | AnAnDB Studio |
-| 仓库 | `ananwanan/AnAnDBStudio` |
-| 可执行文件 | `anandb` / `anandb.exe` |
+| 产品 | AnovaDBStudio |
+| 仓库 | `ananwanan/AnovaDBStudio` |
+| 可执行文件 | `anovadbstudio` / `anovadbstudio.exe` |
 | 应用标识符 | `cc.ananwanan.anandb` |
 | 稳定版目标 | `v1.0.0` |
 

@@ -1,4 +1,4 @@
-# AnAnDB Studio
+# AnovaDBStudio
 
 [简体中文](README.zh-CN.md)
 
@@ -6,7 +6,7 @@
 
 [![Desktop](https://img.shields.io/badge/desktop-Windows%20%7C%20Linux%20%7C%20macOS-informational)](#technical-stack)
 
-AnAnDB Studio is a professional desktop database manager in the vein of **Navicat and DBeaver**, built with **Tauri 2, Rust, React, and TypeScript**. The workbench supports SQLite 3, PostgreSQL, MySQL, and MariaDB.
+AnovaDBStudio is a professional desktop database manager in the vein of **Navicat and DBeaver**, built with **Tauri 2, Rust, React, and TypeScript**. The workbench supports SQLite 3, PostgreSQL, MySQL, and MariaDB.
 
 The M0–M10 implementations are integrated into `dev` and `main`. The current build version is `0.1.0`, and the stable release target is `v1.0.0`. Cross-platform installation, signed updates, and some database workflows still require validation. [Build version](package.json) · [Development progress](docs/DEVELOPMENT_PROGRESS.md) · [Pending validation](docs/PENDING_VALIDATION.md)
 
@@ -72,13 +72,13 @@ React + TypeScript
 src/                       React workbench, services, stores and localization
 src-tauri/                  Native commands, permissions and desktop packaging
 crates/
-  anandb-core/              Driver contracts and typed values
-  anandb-query/             Query jobs, paging and exports
-  anandb-driver-sqlite/     SQLite driver and file tooling
-  anandb-driver-pg/         PostgreSQL driver
-  anandb-driver-mysql/      MySQL and MariaDB driver
-  anandb-ssh/               SSH tunneling and host key verification
-  anandb-extensions/        Built-in driver registration and permissions
+  anovadbstudio-core/              Driver contracts and typed values
+  anovadbstudio-query/             Query jobs, paging and exports
+  anovadbstudio-driver-sqlite/     SQLite driver and file tooling
+  anovadbstudio-driver-pg/         PostgreSQL driver
+  anovadbstudio-driver-mysql/      MySQL and MariaDB driver
+  anovadbstudio-ssh/               SSH tunneling and host key verification
+  anovadbstudio-extensions/        Built-in driver registration and permissions
 tests/integration/          Database fixtures
 docs/                       Guides, architecture, milestones and acceptance
 .github/workflows/          CI, desktop packages and release preparation
@@ -156,9 +156,9 @@ See the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for p
 
 | Field | Value |
 | --- | --- |
-| Product | AnAnDB Studio |
-| Repository | `ananwanan/AnAnDBStudio` |
-| Executable | `anandb` / `anandb.exe` |
+| Product | AnovaDBStudio |
+| Repository | `ananwanan/AnovaDBStudio` |
+| Executable | `anovadbstudio` / `anovadbstudio.exe` |
 | Application identifier | `cc.ananwanan.anandb` |
 | Stable release target | `v1.0.0` |
 
