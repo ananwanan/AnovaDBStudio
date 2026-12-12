@@ -39,8 +39,10 @@ fn config() -> Option<(ConnectionConfig, Option<String>)> {
         ConnectionConfig {
             host,
             port,
-            database: env::var("ANOVADBSTUDIO_TEST_PG_DATABASE").expect("set ANOVADBSTUDIO_TEST_PG_DATABASE"),
-            username: env::var("ANOVADBSTUDIO_TEST_PG_USER").expect("set ANOVADBSTUDIO_TEST_PG_USER"),
+            database: env::var("ANOVADBSTUDIO_TEST_PG_DATABASE")
+                .expect("set ANOVADBSTUDIO_TEST_PG_DATABASE"),
+            username: env::var("ANOVADBSTUDIO_TEST_PG_USER")
+                .expect("set ANOVADBSTUDIO_TEST_PG_USER"),
             tls: false,
             connect_timeout_ms: 5000,
         },

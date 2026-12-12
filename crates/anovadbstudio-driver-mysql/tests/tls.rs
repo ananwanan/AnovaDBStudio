@@ -10,7 +10,9 @@ fn fixture_variable(name: &str) -> String {
 #[test]
 #[ignore = "requires a TLS database fixture with a private CA"]
 fn verifies_the_database_hostname_across_a_dial_override() {
-    let route: SocketAddr = fixture_variable("ANOVADBSTUDIO_MYSQL_TLS_ROUTE").parse().unwrap();
+    let route: SocketAddr = fixture_variable("ANOVADBSTUDIO_MYSQL_TLS_ROUTE")
+        .parse()
+        .unwrap();
     let mut config = ConnectionConfig {
         host: fixture_variable("ANOVADBSTUDIO_MYSQL_TLS_HOST"),
         port: route.port(),

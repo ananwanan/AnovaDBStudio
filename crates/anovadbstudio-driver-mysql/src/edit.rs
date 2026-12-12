@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 
-use anovadbstudio_core::{DatabaseError, DatabaseValue, MAX_CELL_BYTES, MAX_SQL_BYTES, SchemaObjectKind};
+use anovadbstudio_core::{
+    DatabaseError, DatabaseValue, MAX_CELL_BYTES, MAX_SQL_BYTES, SchemaObjectKind,
+};
 use mysql_async::{Conn, Params, Row, TxOpts, Value, prelude::*};
 use serde::{Deserialize, Serialize};
 

@@ -44,7 +44,9 @@ async fn with_worker<T: Send + 'static>(
     state: State<'_, Arc<RemoteManager>>,
     id: String,
     capability: Capability,
-    action: impl FnOnce(&mut MySqlConnection) -> Result<T, anovadbstudio_core::DatabaseError> + Send + 'static,
+    action: impl FnOnce(&mut MySqlConnection) -> Result<T, anovadbstudio_core::DatabaseError>
+    + Send
+    + 'static,
 ) -> Result<T, AppError> {
     let state = Arc::clone(state.inner());
     tauri::async_runtime::spawn_blocking(move || {
