@@ -87,6 +87,26 @@ fn creates_a_before_insert_trigger_from_a_typed_assignment() {
             true,
         )
         .unwrap();
+    let definition = connection
+        .definition(&config.database, SchemaObjectKind::Table, &table)
+        .unwrap()
+        .unwrap();
+    let error = connection
+        .apply_edits(anovadbstudio_driver_mysql::edit::EditRequest {
+            namespace: config.database.clone(),
+            table: table.clone(),
+            expected_definition: definition,
+            changes: vec![anovadbstudio_driver_mysql::edit::RowChange::Insert {
+                values: std::collections::BTreeMap::from([(
+                    "id".into(),
+                    DatabaseValue::Integer("2".into()),
+                )]),
+            }],
+        })
+        .unwrap_err();
+    assert_eq!(error.kind, anovadbstudio_core::ErrorKind::InvalidArgument);
+    assert!(error.message.contains("table without triggers"));
+
     let output = query(
         &mut connection,
         format!("INSERT INTO `{table}` (id) VALUES (1); SELECT label FROM `{table}`;"),
