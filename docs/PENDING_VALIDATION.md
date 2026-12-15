@@ -29,6 +29,14 @@
 
 该记录仅证明上述代码提交的 CI 结果，不代表桌面人工验收、真实签名、公证或正式发布完成。复杂通配符授权、角色继承及 MySQL `partial_revokes` 保持保守权限策略，参见 [构建与测试](developer-guide/build-and-test.md)。
 
+## 并发回归修复（待 CI 验证）
+
+文档提交 `20ba30d` 的 [Database integration](https://github.com/ananwanan/AnovaDBStudio/actions/runs/49498579693) 出现 PostgreSQL 目录反解析期间的 `XX000: could not open relation with OID`；[Development validation](https://github.com/ananwanan/AnovaDBStudio/actions/runs/49498579581) 出现 SQLite 编辑关闭竞态，将已经入队的取消请求误报为 Expired。此前 15/15 Jobs 通过的记录仅适用于 `c93e2d49`。
+
+- PostgreSQL：自动提交模式用只读一致快照读取目录，已知 OID 消失错误回滚后最多刷新一次完整快照；用户手动事务通过保存点保护，已知竞态仅在同一事务内重新读取一次，不自动提交、回滚整笔事务或重放用户 SQL。持续并发 DDL 仍可能返回真实错误；不吞掉其他 SQLSTATE 或内部错误。
+- SQLite：已入队编辑的取消/超时判定优先于会话失效；关闭连接清理会话时使用 release/acquire 同步。增加确定性队列关闭回归用例，保留真实磁盘批次回滚断言。
+- 当前修复尚未运行 Cargo 或真实数据库验证，待新提交 CI 完成后记录结果。
+
 ## 集中验收
 
 1. 在 Windows、Linux 和 macOS 原生桌面上复核 SQLite 重建、备份恢复、取消和关闭保护，以及四引擎正常连接、查询、结构和编辑路径。检查原生文件对话框、凭据存取、网络断开后的预期状态，并验证远程 JSONL 导入和结果导出从 UI 到服务端的完整链路。
