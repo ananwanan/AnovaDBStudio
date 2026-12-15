@@ -387,9 +387,12 @@ fn reconstructs_ordinary_mysql_table_from_show_create() {
         .definition(&namespace, SchemaObjectKind::Table, &source)
         .unwrap()
         .unwrap();
-    let sql =
-        anovadbstudio_driver_mysql::schema_sync::create_table_preview(&namespace, &source, &definition)
-            .unwrap();
+    let sql = anovadbstudio_driver_mysql::schema_sync::create_table_preview(
+        &namespace,
+        &source,
+        &definition,
+    )
+    .unwrap();
     query(&mut connection, &format!("DROP TABLE `{source}`"));
     query(&mut connection, &sql);
     let source_object = connection

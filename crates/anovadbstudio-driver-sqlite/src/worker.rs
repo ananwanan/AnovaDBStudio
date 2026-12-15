@@ -533,9 +533,19 @@ impl ConnectionWorker {
             let cancel_flag = Arc::clone(&cancelled);
             let task = move |db: &mut rusqlite::Connection| {
                 let result = match &session.source {
-                    Source::Table(table) if !session.cancelled.load(Ordering::Relaxed) => table
-                        .editing
-                        .apply(db, request, deadline, &closed, &cancel_flag),
+                    Source::Table(table) => {
+                        // Closing the connection marks both flags before this
+                        // queued task can run. Cancellation takes precedence
+                        // over an expired result session for an admitted edit.
+                        if session.cancelled.load(Ordering::Acquire) {
+                            browse::check_operation(deadline, &closed, &cancel_flag)
+                                .and_then(|()| Err(BrowseError::expired()))
+                        } else {
+                            table
+                                .editing
+                                .apply(db, request, deadline, &closed, &cancel_flag)
+                        }
+                    }
                     _ => Err(BrowseError::expired()),
                 };
                 let needs_close = !db.is_autocommit()
@@ -699,6 +709,64 @@ mod tests {
         let now = Instant::now();
         w.close().unwrap();
         assert!(now.elapsed() < Duration::from_secs(2));
+    }
+
+    #[test]
+    fn queued_edit_reports_cancellation_when_connection_closes_before_execution() {
+        let w = worker();
+        let sql = "CREATE TABLE t(x)".into();
+        let id = w.start(sql, 5000, false).unwrap();
+        assert_eq!(wait(&w, &id).status, "completed");
+        let info = w
+            .open_table(
+                TableRequest {
+                    schema: "main".into(),
+                    table: "t".into(),
+                    sort: None,
+                    filter: None,
+                },
+                5000,
+            )
+            .unwrap();
+        let request = EditRequest {
+            schema_version: info.editing.as_ref().unwrap().schema_version,
+            changes: vec![edit::Change::Insert { values: Vec::new() }],
+        };
+        let (resume, paused) = mpsc::sync_channel(1);
+        let (ready, started) = mpsc::sync_channel(1);
+        assert!(
+            w.sender
+                .send(Request::Browse(Box::new(move |_| {
+                    ready.send(()).unwrap();
+                    paused.recv_timeout(Duration::from_secs(10)).unwrap();
+                })))
+                .is_ok()
+        );
+        started.recv_timeout(Duration::from_secs(2)).unwrap();
+        std::thread::scope(|scope| {
+            let job = scope.spawn(|| w.commit_edit(&info.id, "queued".into(), request, 5000));
+            let deadline = Instant::now() + Duration::from_secs(2);
+            while w.state.lock().unwrap().edit.is_none() {
+                assert!(Instant::now() < deadline);
+                std::thread::yield_now();
+            }
+            let closing = scope.spawn(|| w.close());
+            while !w.state.lock().unwrap().closed {
+                assert!(Instant::now() < deadline);
+                std::thread::yield_now();
+            }
+            // The worker has not executed the edit, but close has cleared its session.
+            resume.send(()).unwrap();
+            assert_eq!(
+                job.join().unwrap().unwrap_err().kind,
+                BrowseErrorKind::Cancelled
+            );
+            closing.join().unwrap().unwrap();
+        });
+        assert_eq!(
+            w.result_page(&info.id, 0, 1, 5000).unwrap_err().kind,
+            BrowseErrorKind::Expired
+        );
     }
 
     #[test]

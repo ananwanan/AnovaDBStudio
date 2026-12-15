@@ -146,7 +146,84 @@ async fn read_catalog(
     Ok(())
 }
 
+// A catalog refresh can encounter a disappearing OID in a PostgreSQL deparser
+// despite MVCC catalog visibility. Never replay SQL-editor statements or return
+// a partially assembled snapshot.
+fn catalog_relation_disappeared(error: &DatabaseError) -> bool {
+    let Some(oid) = error
+        .message
+        .strip_prefix("could not open relation with OID ")
+    else {
+        return false;
+    };
+    error.sql_state.as_deref() == Some("XX000")
+        && !oid.is_empty()
+        && oid.bytes().all(|byte| byte.is_ascii_digit())
+}
+
 pub async fn discover(client: &Client) -> Result<SchemaSnapshot, DatabaseError> {
+    // SAVEPOINT distinguishes an explicit editor transaction from autocommit.
+    // Keep the current role, search path and visibility of uncommitted DDL.
+    match client
+        .batch_execute("SAVEPOINT anovadbstudio_catalog_refresh")
+        .await
+    {
+        Ok(()) => {
+            let result = discover_at_savepoint(client).await?;
+            let result = if result.as_ref().is_err_and(catalog_relation_disappeared) {
+                // READ COMMITTED can see a newer catalog after rolling back to
+                // the savepoint. Never restart the user's transaction.
+                discover_at_savepoint(client).await?
+            } else {
+                result
+            };
+            client
+                .batch_execute("RELEASE SAVEPOINT anovadbstudio_catalog_refresh")
+                .await
+                .map_err(query_error)?;
+            result
+        }
+        Err(error) if error.code().is_some_and(|code| code.code() == "25P01") => {
+            let result = discover_committed(client).await;
+            if result.as_ref().is_err_and(catalog_relation_disappeared) {
+                // The failed read-only transaction was rolled back. Acquire a
+                // fresh snapshot once, under the caller's original deadline.
+                discover_committed(client).await
+            } else {
+                result
+            }
+        }
+        Err(error) => Err(query_error(error)),
+    }
+}
+
+// Keep cleanup errors separate so a failed ROLLBACK is never retried as a
+// catalog read or followed by RELEASE of an invalid savepoint.
+async fn discover_at_savepoint(
+    client: &Client,
+) -> Result<Result<SchemaSnapshot, DatabaseError>, DatabaseError> {
+    let result = discover_snapshot(client).await;
+    if result.is_err() {
+        client
+            .batch_execute("ROLLBACK TO SAVEPOINT anovadbstudio_catalog_refresh")
+            .await
+            .map_err(query_error)?;
+    }
+    Ok(result)
+}
+
+async fn discover_committed(client: &Client) -> Result<SchemaSnapshot, DatabaseError> {
+    client
+        .batch_execute("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        .await
+        .map_err(query_error)?;
+    let result = discover_snapshot(client).await;
+    let finish = if result.is_ok() { "COMMIT" } else { "ROLLBACK" };
+    client.batch_execute(finish).await.map_err(query_error)?;
+    result
+}
+
+async fn discover_snapshot(client: &Client) -> Result<SchemaSnapshot, DatabaseError> {
     let mut namespaces = Vec::new();
     let mut budget = Budget(0);
     read_catalog(
@@ -347,4 +424,32 @@ pub async fn browse_sql(
     }
     sql.push_str(" LIMIT $1 OFFSET $2");
     Ok((sql, filter_value))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::catalog_relation_disappeared;
+    use anovadbstudio_core::{DatabaseError, ErrorKind};
+
+    #[test]
+    fn only_recognizes_the_catalog_relation_disappearance_error() {
+        let error = |state: &str, message: &str| {
+            let mut error = DatabaseError::new(ErrorKind::QueryFailed, message);
+            error.sql_state = Some(state.into());
+            error
+        };
+        assert!(catalog_relation_disappeared(&error(
+            "XX000",
+            "could not open relation with OID 16393"
+        )));
+        for (state, message) in [
+            ("XX000", "could not open relation with OID "),
+            ("XX000", "could not open relation with OID unknown"),
+            ("XX000", "other internal error"),
+            ("57014", "could not open relation with OID 16393"),
+            ("42501", "permission denied"),
+        ] {
+            assert!(!catalog_relation_disappeared(&error(state, message)));
+        }
+    }
 }

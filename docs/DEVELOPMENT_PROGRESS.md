@@ -26,7 +26,7 @@ M5–M10 以 `15ffe8b` 为开发基线，集成提交 `903fbf6` 已进入 `dev`�
 | [M8.1](roadmap/M8.md) | IMPLEMENTED | MySQL/MariaDB 真实版本识别、TLS、凭据、超时和驱动取消。 |
 | M8.2 | IMPLEMENTED | Catalog、引擎、字符集、排序规则、约束和有序索引。读取受服务器账号权限约束。 |
 | M8.3 | IMPLEMENTED | uint64、DECIMAL、零日期、二进制与服务器类型文本保真。 |
-| M8.4 | IMPLEMENTED | SQL 工作台、分页筛选与有可靠主键的 InnoDB 批量编辑。 |
+| M8.4 | IMPLEMENTED | SQL 工作台、分页筛选与有可靠主键的 InnoDB 批量编辑；字面 Schema 授权修复及无触发器写入保护已通过双引擎 CI。 |
 | M8.5 | IMPLEMENTED | 驱动生成结构计划、版本检查及隐式提交提示。可视化未覆盖的复杂对象操作使用实际 SQL 方言。 |
 | M8.6 | IMPLEMENTED | 复用连接、Explorer、编辑器、表页和能力判断。远程结果支持四种导出格式，远程导入每批限 64 行 JSONL。 |
 | [M9.1](roadmap/M9.md) | IMPLEMENTED | 密码或私钥、known_hosts 校验、隔离转发和连接生命周期。真实数据库经 SSH 的组合验收待执行。 |
@@ -36,9 +36,9 @@ M5–M10 以 `15ffe8b` 为开发基线，集成提交 `903fbf6` 已进入 `dev`�
 | M9.5 | IMPLEMENTED | 全局搜索、命令面板、快捷键和偏好、连接组织、活动中心。主导航和 SQLite 主要表面支持中英文。个别数据库专用标签仍待统一。 |
 | M9.6 | IMPLEMENTED | 内置驱动注册、许可、版本及能力授权，扩展仅在内置生命周期内工作。 |
 | [M10.1](roadmap/M10.md) | IMPLEMENTED | AnovaDBStudio 品牌、`anovadbstudio` 可执行文件、标识、图标、About 及已有配置路径处理。 |
-| M10.2 | VERIFICATION_PENDING | Windows MSI、NSIS、WebView2、x64 和 ARM64 构建配置及签名入口。目标安装器待验收。 |
-| M10.3 | VERIFICATION_PENDING | Linux AppImage、deb、rpm 及双架构配置和原生依赖说明。目标安装器待验收。 |
-| M10.4 | VERIFICATION_PENDING | macOS Intel、Apple Silicon、Universal 和 DMG 配置、原生菜单及签名公证入口。正式凭据及工件待验收。 |
+| M10.2 | VERIFICATION_PENDING | Windows x64 MSI/NSIS、ARM64 NSIS 测试包 CI 构建通过；实际安装、升级、卸载和签名待验收。 |
+| M10.3 | VERIFICATION_PENDING | Linux x64 AppImage/deb/rpm 与 ARM64 deb/rpm 测试包 CI 构建通过；目标发行版运行与安装待验收。 |
+| M10.4 | VERIFICATION_PENDING | macOS Intel/Apple Silicon app/DMG 测试包 CI 构建通过；Universal、实际运行、正式签名公证待验收。 |
 | M10.5 | VERIFICATION_PENDING | 默认关闭的签名稳定更新、版本检查、确认、进度和完整性校验。真实签名更新回归待验收。 |
 | M10.6 | IMPLEMENTED | 锁定依赖 CI、三种远程服务夹具、IPC 审计、跨平台包及受控发布工件和校验清单。 |
 | M10.7 | IMPLEMENTED | 有界脱敏诊断、本地崩溃记录、连接与任务清理、关闭和更新保护。 |
@@ -56,6 +56,20 @@ M5–M10 以 `15ffe8b` 为开发基线，集成提交 `903fbf6` 已进入 `dev`�
 | M10 | `613142e`、`68ddd51`、`e131b11`、`592e0a4`。 [验收](acceptance/M10.md) |
 
 请按记录中的提交和环境核对检查结果、原生平台限制及正式发布依赖。 [集中验收记录](PENDING_VALIDATION.md)
+
+## 2026-12-15 自动化回归证据
+
+2026-12-15，PR [#14](https://github.com/ananwanan/AnovaDBStudio/pull/14) 的代码提交 [`c93e2d49`](https://github.com/ananwanan/AnovaDBStudio/commit/c93e2d4936ff9e92467ba378ad68c8ac735bb87e) 完成三套 GitHub Actions 工作流，共 15/15 Jobs 通过。
+
+| 工作流 | Jobs | 验证范围 |
+| --- | --- | --- |
+| [Database integration](https://github.com/ananwanan/AnovaDBStudio/actions/runs/49492009147) | 3/3 | MySQL 8.4.7、MariaDB 11.4.10 各 7 项服务端和 1 项触发器测试；PostgreSQL 17.7 的 6 项实时测试；共 22 项。 |
+| [Development validation](https://github.com/ananwanan/AnovaDBStudio/actions/runs/49492009320) | 6/6 | Windows、Ubuntu、macOS 的前端类型检查、Lint、测试、构建、IPC 审计、Rustfmt、Clippy、Rust workspace 测试及桌面构建。 |
+| [Desktop packages](https://github.com/ananwanan/AnovaDBStudio/actions/runs/49492009127) | 6/6 | Windows x64/ARM64、Linux x64/ARM64、macOS Intel/Apple Silicon 测试包构建。 |
+
+M8 修复了数据库级字面授权中下划线等字符转义导致的直接 TRIGGER 权限误判；原有事务、完整原值和无触发器写入保护保持不变。新增触发器拒绝网格写入的回归断言。[M8 验收](acceptance/M8.md)
+
+M10 跨平台测试包构建已验证，实际安装、升级、卸载、签名、公证、签名更新和桌面人工验收仍待完成，不能据此宣称正式版本已发布。[M10 验收](acceptance/M10.md)
 
 ## 驱动能力
 

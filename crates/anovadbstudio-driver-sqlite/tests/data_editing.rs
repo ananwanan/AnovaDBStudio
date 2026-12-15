@@ -481,16 +481,21 @@ fn cancellation_timeout_and_connection_close_leave_no_partial_batch() {
     assert_eq!(fixture.count("t"), 0);
     for close in [false, true] {
         std::thread::scope(|scope| {
+            let operation_id = if close { "close" } else { "interrupt" };
             let job =
-                scope.spawn(|| worker.commit_edit(&info.id, "interrupt".into(), changes(), 5000));
+                scope.spawn(|| worker.commit_edit(&info.id, operation_id.into(), changes(), 5000));
             let deadline = Instant::now() + Duration::from_secs(2);
-            while worker.result_page(&info.id, 0, 1, 1000).is_ok() {
-                assert!(Instant::now() < deadline);
+            loop {
+                match worker.result_page(&info.id, 0, 1, 1000) {
+                    Ok(_) => assert!(Instant::now() < deadline),
+                    Err(error) if error.kind == Kind::Busy => break,
+                    Err(error) => panic!("Unexpected result-page error: {error:?}"),
+                }
             }
             if close {
                 worker.close().unwrap();
             } else {
-                worker.cancel_edit("interrupt").unwrap();
+                worker.cancel_edit(operation_id).unwrap();
             }
             assert_eq!(job.join().unwrap().unwrap_err().kind, Kind::Cancelled);
         });
