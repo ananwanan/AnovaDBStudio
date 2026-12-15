@@ -150,7 +150,10 @@ async fn read_catalog(
 // despite MVCC catalog visibility. Never replay SQL-editor statements or return
 // a partially assembled snapshot.
 fn catalog_relation_disappeared(error: &DatabaseError) -> bool {
-    let Some(oid) = error.message.strip_prefix("could not open relation with OID ") else {
+    let Some(oid) = error
+        .message
+        .strip_prefix("could not open relation with OID ")
+    else {
         return false;
     };
     error.sql_state.as_deref() == Some("XX000")

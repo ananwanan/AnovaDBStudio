@@ -187,7 +187,9 @@ fn live_catalog_refresh_preserves_manual_transaction_and_its_ddl() {
     let namespace = format!("m7_catalog_tx_{}", std::process::id());
     run(
         &mut connection,
-        format!("BEGIN; CREATE SCHEMA {namespace}; CREATE TABLE {namespace}.sample(id int PRIMARY KEY);"),
+        format!(
+            "BEGIN; CREATE SCHEMA {namespace}; CREATE TABLE {namespace}.sample(id int PRIMARY KEY);"
+        ),
         true,
     )
     .unwrap();
