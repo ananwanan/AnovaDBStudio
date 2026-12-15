@@ -39,11 +39,18 @@ fn required(variable: &str) -> String {
 }
 
 fn fixture() -> (MySqlConnection, String) {
+    fixture_with_credentials(
+        required("ANOVADBSTUDIO_MYSQL_USERNAME"),
+        &required("ANOVADBSTUDIO_MYSQL_PASSWORD"),
+    )
+}
+
+fn fixture_with_credentials(username: String, password: &str) -> (MySqlConnection, String) {
     let config = ConnectionConfig {
         host: required("ANOVADBSTUDIO_MYSQL_HOST"),
         port: env::var("ANOVADBSTUDIO_MYSQL_PORT").map_or(3306, |value| value.parse().unwrap()),
         database: required("ANOVADBSTUDIO_MYSQL_DATABASE"),
-        username: required("ANOVADBSTUDIO_MYSQL_USERNAME"),
+        username,
         tls: env::var_os("ANOVADBSTUDIO_MYSQL_CA").is_some(),
         connect_timeout_ms: 5000,
     };
@@ -56,13 +63,8 @@ fn fixture() -> (MySqlConnection, String) {
         "mysql" => Dialect::MySql,
         _ => panic!("Use mariadb or mysql for ANOVADBSTUDIO_MYSQL_EXPECT_DIALECT"),
     };
-    let connection = MySqlConnection::open_with_roots(
-        &config,
-        Some(&required("ANOVADBSTUDIO_MYSQL_PASSWORD")),
-        None,
-        roots,
-    )
-    .unwrap();
+    let connection = MySqlConnection::open_with_roots(&config, Some(password), None, roots)
+        .unwrap();
     assert_eq!(connection.info().dialect, engine);
     (connection, config.database)
 }
@@ -288,6 +290,57 @@ fn grid_edits_are_atomic_and_detect_original_value_changes() {
         vec![vec![DatabaseValue::Text("new".into())]]
     );
     query(&mut connection, &format!("DROP TABLE `{table}`"));
+}
+
+#[test]
+#[ignore = "requires the restricted MySQL or MariaDB grid fixture"]
+fn grid_edits_reject_users_without_trigger_privilege() {
+    use anovadbstudio_driver_mysql::edit::{EditRequest, RowChange};
+    use std::collections::BTreeMap;
+
+    let (mut owner, namespace) = fixture();
+    let table = format!("anovadbstudio_limited_grid_{}", std::process::id());
+    query(
+        &mut owner,
+        &format!(
+            "DROP TABLE IF EXISTS `{table}`; CREATE TABLE `{table}` (id INT PRIMARY KEY) ENGINE=InnoDB;"
+        ),
+    );
+
+    let username = env::var("ANOVADBSTUDIO_MYSQL_RESTRICTED_USERNAME")
+        .unwrap_or_else(|_| "anovadbstudio_grid_limited".into());
+    let password = env::var("ANOVADBSTUDIO_MYSQL_RESTRICTED_PASSWORD")
+        .unwrap_or_else(|_| "anovadbstudio_grid_fixture_password".into());
+    let (mut limited, _) = fixture_with_credentials(username, &password);
+    // Normal DML is allowed: the grid must refuse specifically because trigger
+    // metadata cannot be trusted with this account.
+    query(&mut limited, &format!("INSERT INTO `{table}` VALUES (1)"));
+    let definition = limited
+        .definition(&namespace, SchemaObjectKind::Table, &table)
+        .unwrap()
+        .unwrap();
+    let error = limited
+        .apply_edits(EditRequest {
+            namespace: namespace.clone(),
+            table: table.clone(),
+            expected_definition: definition,
+            changes: vec![RowChange::Insert {
+                values: BTreeMap::from([("id".into(), DatabaseValue::Integer("2".into()))]),
+            }],
+        })
+        .unwrap_err();
+    assert_eq!(error.kind, ErrorKind::InvalidArgument);
+    assert!(error.message.contains("direct TRIGGER privilege"));
+
+    let output = query(
+        &mut owner,
+        &format!("SELECT id FROM `{table}` ORDER BY id"),
+    );
+    assert_eq!(
+        output.0[0].rows,
+        vec![vec![DatabaseValue::Integer("1".into())]]
+    );
+    query(&mut owner, &format!("DROP TABLE `{table}`"));
 }
 
 #[test]
