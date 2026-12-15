@@ -115,15 +115,34 @@ pub(crate) async fn apply(
         let (user, host) = identity.as_deref().and_then(|value| value.rsplit_once('@'))
             .ok_or_else(|| DatabaseError::invalid("Cannot verify MySQL trigger visibility"))?;
         let grantee = format!("'{}'@'{}'", user.replace('\'', "''"), host.replace('\'', "''"));
+        // MySQL treats schema grants as literal names with partial_revokes enabled;
+        // MariaDB and older MySQL releases do not expose this variable.
+        let mode: Option<(String, String)> = transaction
+            .query_first("SHOW GLOBAL VARIABLES WHERE Variable_name = 'partial_revokes'")
+            .await?;
+        let partial_revokes = match mode.as_ref().map(|(_, value)| value.as_str()) {
+            None | Some("OFF") => false,
+            Some("ON") => true,
+            _ => return Err(DatabaseError::invalid("Cannot verify MySQL schema grant semantics").into()),
+        };
+        // A global privilege alone is insufficient when a partial REVOKE exists.
+        // Conservatively require a direct schema/table grant in that case.
+        let global_allowed = if partial_revokes {
+            let grants: Vec<String> = transaction.query("SHOW GRANTS").await?;
+            !grants.iter().any(|grant| grant.starts_with("REVOKE "))
+        } else {
+            true
+        };
+        let schema_grant = literal_schema_grant(&request.namespace, partial_revokes);
         let visible = transaction.exec_first::<u64, _, _>(
             "SELECT COUNT(*) FROM (
-                SELECT GRANTEE FROM information_schema.USER_PRIVILEGES WHERE PRIVILEGE_TYPE = 'TRIGGER' AND GRANTEE = ?
+                SELECT GRANTEE FROM information_schema.USER_PRIVILEGES WHERE PRIVILEGE_TYPE = 'TRIGGER' AND BINARY GRANTEE = ? AND ? = 1
                 UNION ALL
-                SELECT GRANTEE FROM information_schema.SCHEMA_PRIVILEGES WHERE PRIVILEGE_TYPE = 'TRIGGER' AND GRANTEE = ? AND BINARY TABLE_SCHEMA = ?
+                SELECT GRANTEE FROM information_schema.SCHEMA_PRIVILEGES WHERE PRIVILEGE_TYPE = 'TRIGGER' AND BINARY GRANTEE = ? AND BINARY TABLE_SCHEMA = ?
                 UNION ALL
-                SELECT GRANTEE FROM information_schema.TABLE_PRIVILEGES WHERE PRIVILEGE_TYPE = 'TRIGGER' AND GRANTEE = ? AND BINARY TABLE_SCHEMA = ? AND BINARY TABLE_NAME = ?
+                SELECT GRANTEE FROM information_schema.TABLE_PRIVILEGES WHERE PRIVILEGE_TYPE = 'TRIGGER' AND BINARY GRANTEE = ? AND BINARY TABLE_SCHEMA = ? AND BINARY TABLE_NAME = ?
             ) grants",
-            (&grantee, &grantee, &request.namespace, &grantee, &request.namespace, &request.table),
+            (&grantee, u8::from(global_allowed), &grantee, &schema_grant, &grantee, &request.namespace, &request.table),
         ).await?;
         if !visible.is_some_and(|count| count > 0) {
             return Err(DatabaseError::invalid("Grid writes require direct TRIGGER privilege so trigger visibility can be verified").into());
@@ -188,6 +207,23 @@ pub(crate) async fn apply(
             Err(error)
         }
     }
+}
+
+// Schema-level GRANT names are patterns unless partial_revokes is enabled.
+// Accept only the canonical literal grant, not wildcard grants whose precedence
+// relative to more specific grants cannot be established from this metadata.
+fn literal_schema_grant(namespace: &str, partial_revokes: bool) -> String {
+    if partial_revokes {
+        return namespace.to_owned();
+    }
+    let mut grant = String::with_capacity(namespace.len());
+    for ch in namespace.chars() {
+        if matches!(ch, '\\' | '_' | '%') {
+            grant.push('\\');
+        }
+        grant.push(ch);
+    }
+    grant
 }
 
 fn assignments(
@@ -353,4 +389,31 @@ fn is_integral(kind: &str) -> bool {
         kind,
         "tinyint" | "smallint" | "mediumint" | "int" | "bigint" | "year"
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::literal_schema_grant;
+
+    #[test]
+    fn schema_grants_escape_wildcards_without_broadening_access() {
+        assert_eq!(literal_schema_grant("plain", false), "plain");
+        assert_eq!(
+            literal_schema_grant("anovadbstudio_test", false),
+            r"anovadbstudio\_test"
+        );
+        assert_eq!(literal_schema_grant("data%_set", false), r"data\%\_set");
+        assert_eq!(literal_schema_grant(r"a\b", false), r"a\\b");
+        assert_eq!(literal_schema_grant("用户_数据", false), r"用户\_数据");
+        assert_ne!(literal_schema_grant("data_set", false), "data_set");
+        assert_ne!(literal_schema_grant("data_set", false), "data%");
+        assert_ne!(literal_schema_grant("data_set", false), r"data\_other");
+    }
+
+    #[test]
+    fn partial_revokes_use_literal_schema_names() {
+        assert_eq!(literal_schema_grant("data%_set", true), "data%_set");
+        assert_eq!(literal_schema_grant(r"a\b", true), r"a\b");
+        assert_ne!(literal_schema_grant("data_set", true), r"data\_set");
+    }
 }
