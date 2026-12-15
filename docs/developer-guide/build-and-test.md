@@ -34,4 +34,6 @@ done
 docker compose -f tests/integration/compose.yaml down -v
 ```
 
+MySQL/MariaDB 网格编辑仅接受可验证的直接 `TRIGGER` 授权（全局、完全转义的数据库名或具体表），不推断重叠的通配符授权或角色继承权限。MySQL 启用 `partial_revokes` 时保守要求直接表级授权。仍禁止编辑存在触发器的表。测试保留含下划线的数据库名，覆盖镜像初始化的转义授权；MySQL 临时容器允许普通测试账号在启用 binary log 时创建触发器，不应将该参数照搬至生产服务器。
+
 TLS 证书链和 SSH 主机密钥的验证属于单独的集成与桌面验收。发布打包及签名见 [维护者发布规程](../release/maintainer.md)。

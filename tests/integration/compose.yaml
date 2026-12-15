@@ -14,6 +14,8 @@ services:
       retries: 45
   mysql:
     image: mysql:8.4.7
+    # Disposable fixture only: permit trigger DDL with the default binary log.
+    command: ["--log-bin-trust-function-creators=1"]
     environment:
       MYSQL_ROOT_PASSWORD: root_fixture_password
       MYSQL_USER: anovadbstudio_test

@@ -6,7 +6,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 
-use anovadbstudio_driver_sqlite::browse::{BrowseError, BrowseErrorKind, Page, ResultInfo, TableRequest};
+use anovadbstudio_driver_sqlite::browse::{
+    BrowseError, BrowseErrorKind, Page, ResultInfo, TableRequest,
+};
 use anovadbstudio_driver_sqlite::edit::{EditRequest, EditResult};
 use anovadbstudio_driver_sqlite::{OpenMode, SchemaSnapshot, SqliteDatabase, SqliteError};
 use serde::Serialize;
@@ -418,8 +420,8 @@ mod tests {
                 .duration_since(UNIX_EPOCH)
                 .expect("clock is valid")
                 .as_nanos();
-            let directory =
-                std::env::temp_dir().join(format!("anovadbstudio-m12-{}-{stamp}", std::process::id()));
+            let directory = std::env::temp_dir()
+                .join(format!("anovadbstudio-m12-{}-{stamp}", std::process::id()));
             fs::create_dir(&directory).unwrap();
             let path = directory.join("sample.sqlite");
             let database = rusqlite::Connection::open(&path).unwrap();

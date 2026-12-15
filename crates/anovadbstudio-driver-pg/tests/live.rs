@@ -39,8 +39,10 @@ fn config() -> Option<(ConnectionConfig, Option<String>)> {
         ConnectionConfig {
             host,
             port,
-            database: env::var("ANOVADBSTUDIO_TEST_PG_DATABASE").expect("set ANOVADBSTUDIO_TEST_PG_DATABASE"),
-            username: env::var("ANOVADBSTUDIO_TEST_PG_USER").expect("set ANOVADBSTUDIO_TEST_PG_USER"),
+            database: env::var("ANOVADBSTUDIO_TEST_PG_DATABASE")
+                .expect("set ANOVADBSTUDIO_TEST_PG_DATABASE"),
+            username: env::var("ANOVADBSTUDIO_TEST_PG_USER")
+                .expect("set ANOVADBSTUDIO_TEST_PG_USER"),
             tls: false,
             connect_timeout_ms: 5000,
         },
@@ -173,6 +175,33 @@ fn live_catalog_browsing_and_lossless_postgresql_results() {
         false,
     )
     .unwrap();
+}
+
+#[test]
+fn live_catalog_refresh_preserves_manual_transaction_and_its_ddl() {
+    let Some((config, password)) = config() else {
+        eprintln!("PostgreSQL integration skipped: fixture environment absent");
+        return;
+    };
+    let mut connection = PostgresConnection::open(&config, password.as_deref(), None).unwrap();
+    let namespace = format!("m7_catalog_tx_{}", std::process::id());
+    run(
+        &mut connection,
+        format!("BEGIN; CREATE SCHEMA {namespace}; CREATE TABLE {namespace}.sample(id int PRIMARY KEY);"),
+        true,
+    )
+    .unwrap();
+    let snapshot = connection.schema().unwrap();
+    assert!(
+        snapshot
+            .objects
+            .iter()
+            .any(|object| object.namespace == namespace && object.name == "sample")
+    );
+    run(&mut connection, "ROLLBACK", false).unwrap();
+    let snapshot = connection.schema().unwrap();
+    assert!(!snapshot.namespaces.contains(&namespace));
+    run(&mut connection, "SELECT 1", false).unwrap();
 }
 
 #[test]
