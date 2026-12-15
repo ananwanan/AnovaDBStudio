@@ -115,7 +115,10 @@ fn creates_a_before_insert_trigger_from_a_typed_assignment() {
         })
         .unwrap_err();
     assert_eq!(error.kind, ErrorKind::InvalidArgument);
-    assert_eq!(error.message, "Grid writes require a table without triggers");
+    assert_eq!(
+        error.message,
+        "Grid writes require a table without triggers"
+    );
     let output = query(
         &mut connection,
         format!("SELECT label FROM `{table}` ORDER BY id"),
