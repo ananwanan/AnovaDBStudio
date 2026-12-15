@@ -1,12 +1,13 @@
-use std::env;
+use std::{collections::BTreeMap, env};
 
 use anovadbstudio_core::{
-    ConnectionConfig, DatabaseConnection, DatabaseError, DatabaseValue, QueryColumn, QueryRequest,
-    QuerySink, SchemaObjectKind,
+    ConnectionConfig, DatabaseConnection, DatabaseError, DatabaseValue, ErrorKind, QueryColumn,
+    QueryRequest, QuerySink, SchemaObjectKind,
 };
 use anovadbstudio_driver_mysql::{
     MySqlConnection,
     ddl::{DdlChange, DdlRequest, TriggerEvent, TriggerValue},
+    edit::{EditRequest, RowChange},
 };
 
 #[derive(Default)]
@@ -97,5 +98,31 @@ fn creates_a_before_insert_trigger_from_a_typed_assignment() {
         .unwrap()
         .unwrap();
     assert!(trigger_ddl.contains("BEFORE INSERT"));
+
+    // A visible trigger must still prevent grid writes, even with a valid direct grant.
+    let expected_definition = connection
+        .definition(&config.database, SchemaObjectKind::Table, &table)
+        .unwrap()
+        .unwrap();
+    let error = connection
+        .apply_edits(EditRequest {
+            namespace: config.database.clone(),
+            table: table.clone(),
+            expected_definition,
+            changes: vec![RowChange::Insert {
+                values: BTreeMap::from([("id".into(), DatabaseValue::Integer("2".into()))]),
+            }],
+        })
+        .unwrap_err();
+    assert_eq!(error.kind, ErrorKind::InvalidArgument);
+    assert_eq!(error.message, "Grid writes require a table without triggers");
+    let output = query(
+        &mut connection,
+        format!("SELECT label FROM `{table}` ORDER BY id"),
+    );
+    assert_eq!(
+        output.0,
+        vec![vec![DatabaseValue::Text("用户's data".into())]]
+    );
     query(&mut connection, format!("DROP TABLE `{table}`;"));
 }

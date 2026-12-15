@@ -15,6 +15,10 @@
 | `pnpm typecheck`、`pnpm lint`、`pnpm test --maxWorkers=2`、`pnpm build` | 最终前端 39 文件、120 项通过。构建完成。Vite 提示部分产物超过 500 kB。较早高并发测试中一个已有 AG Grid 等待用例超时，最终全套通过。 |
 | `node --test scripts/m05-security.test.mjs`、`node scripts/release/check-release.mjs` | 4 项 IPC 安全审计和 3 项发行脚本检查通过。发行检查包含包清单、校验和与无效签名元数据。 |
 
+## 最新集成修复（待 CI 验证）
+
+[2026-12-12 集成运行](https://github.com/ananwanan/AnovaDBStudio/actions/runs/48954911801) 中 MySQL 8.4.7 与 MariaDB 11.4.10 均在 Grid 编辑用例的直接 TRIGGER 权限检查失败，PostgreSQL 通过。修复按字面数据库名转义授权记录，保留触发器检查，并新增可见触发器阻止写入的回归断言。MySQL 临时测试容器启用触发器 DDL 所需的 binary log 配置。修复后的格式、Clippy 与真实数据库测试结果待 CI 确认；未将上述历史通过记录视为本次修复的验收结果。
+
 ## 集中验收
 
 1. 在 Windows、Linux 和 macOS 原生桌面上复核 SQLite 重建、备份恢复、取消和关闭保护，以及四引擎正常连接、查询、结构和编辑路径。检查原生文件对话框、凭据存取、网络断开后的预期状态，并验证远程 JSONL 导入和结果导出从 UI 到服务端的完整链路。

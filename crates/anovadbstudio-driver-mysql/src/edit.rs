@@ -117,15 +117,26 @@ pub(crate) async fn apply(
         let (user, host) = identity.as_deref().and_then(|value| value.rsplit_once('@'))
             .ok_or_else(|| DatabaseError::invalid("Cannot verify MySQL trigger visibility"))?;
         let grantee = format!("'{}'@'{}'", user.replace('\'', "''"), host.replace('\'', "''"));
+        // Schema grants are stored as patterns, not necessarily as raw database names.
+        // Only accept a literal pattern: wildcard grants can overlap with narrower grants.
+        let schema_grant = literal_schema_grant(&request.namespace);
+        // MySQL partial revokes can restrict global privileges and change schema pattern
+        // semantics. In that mode require a direct table grant instead of inferring access.
+        // MariaDB and older MySQL versions do not expose this variable.
+        let partial_revokes: Option<(String, String)> = transaction
+            .query_first("SHOW GLOBAL VARIABLES WHERE Variable_name = 'partial_revokes'")
+            .await?;
+        let allow_broad_grants = u8::from(partial_revokes.as_ref()
+            .is_none_or(|(_, value)| value.eq_ignore_ascii_case("OFF")));
         let visible = transaction.exec_first::<u64, _, _>(
             "SELECT COUNT(*) FROM (
-                SELECT GRANTEE FROM information_schema.USER_PRIVILEGES WHERE PRIVILEGE_TYPE = 'TRIGGER' AND GRANTEE = ?
+                SELECT GRANTEE FROM information_schema.USER_PRIVILEGES WHERE PRIVILEGE_TYPE = 'TRIGGER' AND BINARY GRANTEE = ? AND ? = 1
                 UNION ALL
-                SELECT GRANTEE FROM information_schema.SCHEMA_PRIVILEGES WHERE PRIVILEGE_TYPE = 'TRIGGER' AND GRANTEE = ? AND BINARY TABLE_SCHEMA = ?
+                SELECT GRANTEE FROM information_schema.SCHEMA_PRIVILEGES WHERE PRIVILEGE_TYPE = 'TRIGGER' AND BINARY GRANTEE = ? AND BINARY TABLE_SCHEMA = ? AND ? = 1
                 UNION ALL
-                SELECT GRANTEE FROM information_schema.TABLE_PRIVILEGES WHERE PRIVILEGE_TYPE = 'TRIGGER' AND GRANTEE = ? AND BINARY TABLE_SCHEMA = ? AND BINARY TABLE_NAME = ?
+                SELECT GRANTEE FROM information_schema.TABLE_PRIVILEGES WHERE PRIVILEGE_TYPE = 'TRIGGER' AND BINARY GRANTEE = ? AND BINARY TABLE_SCHEMA = ? AND BINARY TABLE_NAME = ?
             ) grants",
-            (&grantee, &grantee, &request.namespace, &grantee, &request.namespace, &request.table),
+            (&grantee, allow_broad_grants, &grantee, &schema_grant, allow_broad_grants, &grantee, &request.namespace, &request.table),
         ).await?;
         if !visible.is_some_and(|count| count > 0) {
             return Err(DatabaseError::invalid("Grid writes require direct TRIGGER privilege so trigger visibility can be verified").into());
@@ -190,6 +201,17 @@ pub(crate) async fn apply(
             Err(error)
         }
     }
+}
+
+fn literal_schema_grant(namespace: &str) -> String {
+    let mut escaped = String::with_capacity(namespace.len());
+    for ch in namespace.chars() {
+        if matches!(ch, '\\' | '_' | '%') {
+            escaped.push('\\');
+        }
+        escaped.push(ch);
+    }
+    escaped
 }
 
 fn assignments(
@@ -355,4 +377,22 @@ fn is_integral(kind: &str) -> bool {
         kind,
         "tinyint" | "smallint" | "mediumint" | "int" | "bigint" | "year"
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::literal_schema_grant;
+
+    #[test]
+    fn escapes_literal_schema_grants_without_expanding_wildcards() {
+        assert_eq!(literal_schema_grant("testdb"), "testdb");
+        assert_eq!(
+            literal_schema_grant("anovadbstudio_test_db"),
+            r"anovadbstudio\_test\_db"
+        );
+        assert_eq!(literal_schema_grant("db%_"), r"db\%\_");
+        assert_eq!(literal_schema_grant(r"db\name"), r"db\\name");
+        assert_ne!(literal_schema_grant("db_x"), "db_x");
+        assert_ne!(literal_schema_grant("db_x"), "db%x");
+    }
 }
