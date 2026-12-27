@@ -24,6 +24,27 @@ impl Selection {
             self.anchor.1.abs_diff(self.active.1) + 1,
         )
     }
+
+    // A row heading targets the entire row, a data cell just itself.
+    pub(super) fn for_menu(
+        selected: Option<Self>,
+        row: usize,
+        column: Option<usize>,
+        width: usize,
+    ) -> Option<Self> {
+        let (first, last) = match column {
+            Some(c) if c < width => (c, c),
+            Some(_) => return None,
+            None => (0, width.checked_sub(1)?),
+        };
+        let anchor = (row, first);
+        let active = (row, last);
+        Some(
+            selected
+                .filter(|s| s.contains(anchor) && s.contains(active))
+                .unwrap_or(Self { anchor, active }),
+        )
+    }
 }
 
 fn navigate((r, c): Cell, last: Cell, key: &str, ctrl: bool, shift: bool) -> Option<Cell> {
@@ -94,7 +115,7 @@ impl Workbench {
         self.table.as_ref()?.read(cx).delegate().selected
     }
 
-    fn select_range(
+    pub(super) fn select_range(
         &mut self,
         span: Selection,
         scroll: bool,
@@ -245,6 +266,25 @@ impl Workbench {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[::core::prelude::v1::test]
+    fn right_click_keeps_only_selections_containing_the_whole_target() {
+        let selection = Selection {
+            anchor: (3, 2),
+            active: (1, 1),
+        };
+        let target = |row, col| Selection::for_menu(Some(selection), row, col, 4).unwrap();
+        assert_eq!(target(2, Some(1)), selection);
+        assert_eq!(target(2, Some(3)).dimensions(), (1, 1));
+        assert_eq!(target(2, Some(3)).active, (2, 3));
+        assert_eq!(target(1, None).dimensions(), (1, 4));
+        let rows = Selection {
+            anchor: (1, 0),
+            active: (3, 3),
+        };
+        assert_eq!(Selection::for_menu(Some(rows), 2, None, 4), Some(rows));
+        assert_eq!(Selection::for_menu(None, 0, None, 0), None);
+        assert_eq!(Selection::for_menu(Some(rows), 1, Some(4), 4), None);
+    }
     #[::core::prelude::v1::test]
     fn ranges_extend_backwards_and_keyboard_navigation_stays_on_page() {
         let range = Selection {

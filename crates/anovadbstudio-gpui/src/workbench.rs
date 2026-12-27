@@ -8,6 +8,7 @@ ORDER BY total DESC;";
 mod comparison;
 mod dock;
 mod editor;
+mod files;
 mod forms;
 mod grid;
 mod hub;
@@ -45,6 +46,9 @@ use std::{
     },
     time::Duration,
 };
+
+const MAX_SESSIONS: usize = 12;
+const MAX_TABS: usize = 24;
 
 #[derive(Clone, serde::Deserialize, serde::Serialize)]
 #[serde(default)]
@@ -184,6 +188,62 @@ impl Database {
     }
 }
 
+// Fetch the catalog and build search/completion data off the window thread.
+struct PreparedConnection {
+    db: Database,
+    label: String,
+    temp: Option<tempfile::TempDir>,
+    schema: SchemaSnapshot,
+    search_index: Vec<String>,
+    vocabulary: editor::Vocabulary,
+    warning: Option<String>,
+}
+
+impl PreparedConnection {
+    fn new(db: Database, label: String, temp: Option<tempfile::TempDir>) -> Self {
+        let (schema, warning) = match db.backend().schema() {
+            Ok(schema) => (schema, None),
+            Err(error) => (
+                SchemaSnapshot {
+                    namespaces: vec![],
+                    objects: vec![],
+                },
+                Some(error),
+            ),
+        };
+        Self {
+            search_index: catalog::index(&schema),
+            vocabulary: editor::Vocabulary::build(db.name(), &schema),
+            db,
+            label,
+            temp,
+            schema,
+            warning,
+        }
+    }
+
+    fn into_workspace(self, first: Editor, cx: &mut App) -> Workspace {
+        let ws = Workspace {
+            db: self.db,
+            label: self.label,
+            schema: Arc::new(self.schema),
+            search_index: self.search_index,
+            completions: std::rc::Rc::new(self.vocabulary),
+            serial: 1,
+            tabs: vec![first],
+            tab: 0,
+            transaction: false,
+            script: false,
+            history: vec![],
+            output: Output::default(),
+            parked: Default::default(),
+            _scratch: self.temp,
+        };
+        ws.update_completions(cx);
+        ws
+    }
+}
+
 struct Workspace {
     label: String,
     db: Database,
@@ -248,6 +308,8 @@ pub(super) struct Workbench {
     prefs: Preferences,
     sessions: Vec<Workspace>,
     current: usize,
+    tab_scroll: ScrollHandle,
+    session_scroll: ScrollHandle,
     search: Entity<InputState>,
     objects: Vec<usize>,
     table: Option<Entity<TableState<DataTable>>>,
@@ -319,6 +381,8 @@ impl Workbench {
             prefs,
             sessions: vec![],
             current: 0,
+            tab_scroll: ScrollHandle::new(),
+            session_scroll: ScrollHandle::new(),
             search,
             objects: vec![],
             table: None,
@@ -352,6 +416,14 @@ impl Workbench {
     fn error(&mut self, message: impl Into<String>) {
         self.failure = true;
         self.status = message.into();
+    }
+    fn can_interact(&self) -> bool {
+        self.busy.is_none()
+            && self.dialog.is_none()
+            && self.palette.is_none()
+            && self.toolbox.is_none()
+            && self.analysis.is_none()
+            && self.hub.is_none()
     }
     fn ready(&mut self) -> bool {
         if self.busy.is_some() || self.toolbox.is_some() {
@@ -389,7 +461,7 @@ impl Workbench {
         {
             self.confirm(
                 "退出 AnovaDBStudio",
-                "未保存的 SQL、临时示例库和网格草稿将丢失。\n连接会断开，未提交的事务由数据库处理。已提交的写入不会撤销。",
+                "未保存的 SQL、临时数据库和网格草稿将丢失。\n连接会断开，未提交的事务由数据库处理。已提交的写入不会撤销。",
                 "断开并退出",
                 |_, window, _| window.remove_window(),
                 window, cx,
@@ -445,53 +517,28 @@ impl Workbench {
         if !self.ready() {
             return;
         }
-        if self.sessions.len() >= 12 {
-            self.error("最多同时打开 12 个连接");
+        if self.sessions.len() >= MAX_SESSIONS {
+            self.error(format!("最多同时打开 {MAX_SESSIONS} 个连接"));
             return;
         }
         self.task(
             "连接数据库",
             move || {
                 let (db, label, temp) = open()?;
-                let (schema, warning) = match db.backend().schema() {
-                    Ok(schema) => (schema, None),
-                    Err(error) => (
-                        SchemaSnapshot {
-                            namespaces: vec![],
-                            objects: vec![],
-                        },
-                        Some(error),
-                    ),
-                };
-                let index = catalog::index(&schema);
-                let vocabulary = editor::Vocabulary::build(db.name(), &schema);
-                Ok((db, label, temp, schema, index, vocabulary, warning))
+                Ok(PreparedConnection::new(db, label, temp))
             },
-            |this, (db, label, temp, schema, search_index, vocabulary, warning), win, cx| {
-                let sql = if temp.is_some() { SAMPLE_SQL } else { "" };
+            |this, connection, win, cx| {
+                let sql = if connection.temp.is_some() {
+                    SAMPLE_SQL
+                } else {
+                    ""
+                };
                 let tab = Editor::new("查询 1".into(), sql.into(), win, cx);
-                if let Some(error) = warning {
+                if let Some(error) = &connection.warning {
                     this.error(format!("连接成功，读取目录失败 · {error}"));
                 }
                 this.current = this.sessions.len();
-                let ws = Workspace {
-                    db,
-                    label,
-                    schema: Arc::new(schema),
-                    search_index,
-                    completions: std::rc::Rc::new(vocabulary),
-                    serial: 1,
-                    tabs: vec![tab],
-                    tab: 0,
-                    transaction: false,
-                    script: false,
-                    history: vec![],
-                    output: Output::default(),
-                    parked: Default::default(),
-                    _scratch: temp,
-                };
-                ws.update_completions(cx);
-                this.sessions.push(ws);
+                this.sessions.push(connection.into_workspace(tab, cx));
                 this.dialog = None;
                 this.hub = None;
                 this.maximize = false;
@@ -516,6 +563,10 @@ impl Workbench {
 
     fn activate(&mut self, win: &mut Window, cx: &mut Context<Self>) {
         self.maximize = false;
+        if let Some(ws) = self.active() {
+            self.session_scroll.scroll_to_item(self.current);
+            self.tab_scroll.scroll_to_item(ws.tab);
+        }
         self.search.update(cx, |i, cx| i.set_value("", win, cx));
         self.filter_objects(cx);
         self.sync_table(win, cx);
@@ -537,7 +588,7 @@ impl Workbench {
             return;
         }
         let dialog = rfd::FileDialog::new()
-            .add_filter("SQLite", &["db", "sqlite", "sqlite3", "db3"])
+            .add_filter("SQLite", files::SQLITE_EXTENSIONS)
             .add_filter("All", &["*"]);
         let Some(path) = (if create {
             dialog.set_file_name("database.sqlite").save_file()

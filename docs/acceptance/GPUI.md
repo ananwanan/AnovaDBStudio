@@ -2,6 +2,18 @@
 
 本记录对应 `feat/gpui-workbench`。2026-12-28 在 Windows x86_64 MSVC 使用稳定 Rust / Cargo 1.101.0、Node.js 24.22.0、pnpm 12.18.0。开发验证和发布验收分开记录。[使用指南](../user-guide/native-workbench.md) · [待验事项](../PENDING_VALIDATION.md)
 
+## 右键菜单和多文件拖入（2026-12-28）
+
+基于 `ea06f90`，Windows x86_64 MSVC、Rust 1.101.0、`CARGO_PROFILE_DEV_DEBUG=0`，离线运行。范围为 GPUI 工作台，原版 Tauri 窗口未改动。[操作和限制](../user-guide/native-workbench.md#拖入文件)
+
+- `cargo fmt --all -- --check`、`cargo clippy --locked -p anovadbstudio-gpui --all-targets --all-features -- -D warnings` 和 `cargo build --locked -p anovadbstudio-gpui` 通过。Cargo 仍有传递依赖 `proc-macro-error2` 未来兼容性提示。
+- `cargo test --locked -p anovadbstudio-gpui --all-features --quiet` 通过 79 项，忽略 3 项。覆盖选区命中、混合文件顺序、真实 SQLite 只读打开、目录与无效文件拒绝、重复路径、UTF-8 与大小限制、连接复用、临时库及容量边界。目标数据库打开失败时不把脚本挂到当前连接。
+- `cargo clippy --locked --workspace --all-targets --all-features -- -D warnings` 通过。`cargo test --locked --workspace --features anovadbstudio-gpui/signed-updater --quiet` 报告 193 项通过、12 项忽略，已包含 GPUI，排除更新子进程重复计数。本轮未配置真实远程数据库。
+- `cargo test --locked -p anovadbstudio-gpui --lib native_window_smoke -- --ignored --test-threads=1 --nocapture` 单独通过。隐藏窗口绘制场景 0–48，直接调用拖放处理函数和菜单命令，验证草稿保护、两个库与两个脚本、旧结果保留、页签重排后的关闭确认和过期目标保护。
+- 另用临时副本开放 GPUI 0.2.2 的事件返回类型和外部路径构造字段，以便向隐藏窗口注入鼠标、键盘和文件拖放事件。验证首页右键打开示例、页签右键新建查询、连接菜单切换目标、只读网格查看单元格、浮动面板接收两个脚本、首页一次接收 24 个脚本及末页签滚动。仓库依赖未更改。
+
+尚未用 Windows 文件资源管理器、Linux 文件管理器及 macOS Finder 实际拖入文件。后续检查系统拖入、取消、不同缩放和跨显示器落点。
+
 ## 2026-12-28 增量验收
 
 以 `4ed8e75` 为改动基线。Windows 本地设置 `CARGO_PROFILE_DEV_DEBUG=0`，离线、6 个 Cargo 构建作业。工作区测试程序合计报告 188 项通过、12 项忽略，排除了运行中更新验证的子进程重复计数。没有配置主机时 PostgreSQL 用例会提前返回，真实数据库证据单独记录。

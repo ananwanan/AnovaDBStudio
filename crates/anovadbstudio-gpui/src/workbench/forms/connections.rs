@@ -200,7 +200,7 @@ impl Workbench {
                 let version = anovadbstudio_driver_sqlite::sqlite_version();
                 let mode = if db.read_only { "只读" } else { "读写" };
                 let file = if ws._scratch.is_some() {
-                    "临时示例库".to_owned()
+                    ws.label.clone()
                 } else {
                     clean(&file_name(&db.path))
                 };

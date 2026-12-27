@@ -230,8 +230,8 @@ impl Workbench {
         let Some(ws) = self.sessions.get_mut(self.current) else {
             return;
         };
-        if ws.tabs.len() >= 24 {
-            self.error("每个连接最多打开 24 个 SQL 页签");
+        if ws.tabs.len() >= MAX_TABS {
+            self.error(format!("每个连接最多打开 {MAX_TABS} 个 SQL 页签"));
             return;
         }
         ws.serial += 1;
@@ -249,10 +249,14 @@ impl Workbench {
         });
         ws.tabs.push(editor);
         ws.switch_tab(ws.tabs.len() - 1);
+        self.tab_scroll.scroll_to_item(ws.tab);
         self.sync_table(window, cx);
     }
 
     pub(super) fn open_sql(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.ready() {
+            return;
+        }
         let Some(path) = rfd::FileDialog::new()
             .add_filter("SQL", &["sql", "txt"])
             .pick_file()
@@ -270,8 +274,16 @@ impl Workbench {
     }
 
     pub(super) fn save_sql(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(ws) = self.active() else { return };
-        let sql = ws.editor().input.read(cx).value().to_string();
+        if let Some(ws) = self.active() {
+            self.save_tab(ws.tab, window, cx);
+        }
+    }
+
+    pub(super) fn save_tab(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(editor) = self.active().and_then(|ws| ws.tabs.get(ix)) else {
+            return;
+        };
+        let id = editor.input.entity_id();
         let Some(path) = rfd::FileDialog::new()
             .set_file_name("query.sql")
             .save_file()
@@ -279,12 +291,15 @@ impl Workbench {
             return;
         };
         let name = file_name(&path);
+        let sql = editor.input.read(cx).text().to_string();
         self.task(
             "另存 SQL",
             move || write_new(&path, &sql).map(|_| sql),
             move |this, sql, _, cx| {
                 let ws = &mut this.sessions[this.current];
-                let editor = &mut ws.tabs[ws.tab];
+                let Some(editor) = ws.tabs.iter_mut().find(|t| t.input.entity_id() == id) else {
+                    return;
+                };
                 editor.title = name;
                 editor.saved = sql;
                 editor.dirty_indicator = editor.dirty(cx);

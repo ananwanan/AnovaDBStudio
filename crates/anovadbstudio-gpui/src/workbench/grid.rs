@@ -2,7 +2,11 @@ mod selection;
 mod transfer;
 
 use super::*;
-use gpui_component::table::{Column, TableDelegate, TableEvent};
+use gpui_component::{
+    StyledExt,
+    menu::PopupMenu,
+    table::{Column, TableDelegate, TableEvent},
+};
 use selection::Selection;
 use std::collections::{HashMap, HashSet};
 
@@ -15,6 +19,7 @@ pub(super) struct DataTable {
     pub(super) focus: FocusHandle,
     overlay: Overlay,
     selected: Option<Selection>,
+    menu_target: Option<(usize, Option<usize>)>,
 }
 
 #[derive(Default)]
@@ -139,6 +144,81 @@ impl TableDelegate for DataTable {
     fn column(&self, col: usize, _: &App) -> &Column {
         &self.columns[col]
     }
+    fn context_menu(
+        &mut self,
+        row: usize,
+        menu: PopupMenu,
+        _: &mut Window,
+        cx: &mut Context<TableState<Self>>,
+    ) -> PopupMenu {
+        // The component remembers its last right-clicked row, even if the next
+        // click misses the data. Only accept a fresh hit on a cell or row number.
+        let Some((_, column)) = self.menu_target.take().filter(|(r, _)| *r == row) else {
+            return menu;
+        };
+        let (Some(span), Some(owner)) = (self.selected, self.owner.upgrade()) else {
+            return menu;
+        };
+        let Some(output) = owner.read(cx).active().map(|ws| &ws.output) else {
+            return menu;
+        };
+        let table = cx.entity_id();
+        type Command = fn(&mut Workbench, &mut Window, &mut Context<Workbench>);
+        let item = |label, cell: Option<Cell>, run: Command| {
+            ui::menu_item(&self.owner, label, move |this, win, cx| {
+                if this.table.as_ref().is_none_or(|t| t.entity_id() != table)
+                    || this.range(cx) != Some(span)
+                {
+                    return;
+                }
+                if let Some(cell) = cell {
+                    this.select_cell(cell, false, win, cx);
+                }
+                run(this, win, cx);
+            })
+        };
+        let mut menu = menu
+            .action_context(self.focus.clone())
+            .scrollable(true)
+            .item(item("复制选区", None, |this, _, cx| this.copy_cell(cx)))
+            .item(item("导出选区…", None, Workbench::export_selection));
+        if let Some(col) = column {
+            let cell = Some((row, col));
+            let editable = can_edit(&self.grid, row)
+                && self.grid.writable.get(col) == Some(&true)
+                && !self.overlay.deleted.contains(&row)
+                && !matches!(self.grid.rows[row][col], Value::Opaque(_));
+            let label = if editable {
+                "编辑单元格…"
+            } else {
+                "查看单元格…"
+            };
+            menu = menu.item(item(label, cell, Workbench::edit_cell));
+            if let Some(request) = &output.table {
+                menu = menu
+                    .separator()
+                    .item(item("按此值筛选…", cell, Workbench::filter));
+                if request.filter.is_some() || output.sqlite_filter.is_some() {
+                    menu = menu.item(item("清除筛选", None, Workbench::clear_filter));
+                }
+            }
+        }
+        if self.grid.read_only.is_none() {
+            menu = menu
+                .separator()
+                .item(item("新增行…", None, Workbench::insert_row))
+                .item(item("粘贴到选区…", None, Workbench::paste_selection))
+                .item(item(
+                    "切换选中行的删除标记",
+                    None,
+                    |this, _, cx| this.delete_row(cx),
+                ));
+            if !owner.read(cx).edits.is_empty() {
+                menu = menu.item(item("审阅修改…", None, Workbench::review));
+            }
+        }
+        menu
+    }
     fn render_th(
         &mut self,
         col: usize,
@@ -149,6 +229,8 @@ impl TableDelegate for DataTable {
         div()
             .id(("head", col))
             .size_full()
+            .paddings(gpui_component::Size::Small.table_cell_padding())
+            .pr_0()
             .overflow_hidden()
             .text_ellipsis()
             .text_color(cx.theme().muted_foreground)
@@ -168,10 +250,33 @@ impl TableDelegate for DataTable {
         cx: &mut Context<TableState<Self>>,
     ) -> impl IntoElement {
         let owner = self.owner.clone();
+        let menu_owner = self.owner.clone();
+        let table_id = cx.entity_id();
+        let right_click = move |_: &MouseDownEvent, win: &mut Window, cx: &mut App| {
+            let _ = menu_owner.update(cx, |this, cx| {
+                if !this.can_interact() {
+                    return;
+                }
+                let Some(table) = this.table.as_ref().filter(|t| t.entity_id() == table_id) else {
+                    return;
+                };
+                let column = col.checked_sub(1);
+                let delegate = table.read(cx).delegate();
+                let Some(span) =
+                    Selection::for_menu(delegate.selected, r, column, delegate.grid.columns.len())
+                else {
+                    return;
+                };
+                table.update(cx, |t, _| t.delegate_mut().menu_target = Some((r, column)));
+                this.select_range(span, false, win, cx);
+            });
+        };
         if col == 0 {
             return div()
                 .id(("row-number", r))
                 .size_full()
+                .paddings(gpui_component::Size::Small.table_cell_padding())
+                .on_mouse_down(MouseButton::Right, right_click)
                 .cursor_pointer()
                 .when(self.selected.is_some_and(|s| s.rows().contains(&r)), |d| {
                     d.bg(cx.theme().info.opacity(0.18))
@@ -215,6 +320,8 @@ impl TableDelegate for DataTable {
         div()
             .id(("cell", r * 4096 + c))
             .size_full()
+            .paddings(gpui_component::Size::Small.table_cell_padding())
+            .on_mouse_down(MouseButton::Right, right_click)
             .overflow_hidden()
             .text_ellipsis()
             .whitespace_nowrap()
@@ -262,8 +369,10 @@ impl Workbench {
                     .eq(grid.columns.iter().map(|c| &c.name))
             });
         let sort = ws.output.table.as_ref().and_then(|t| t.sort.as_ref());
+        // Apply padding inside the clickable elements so their full area is a hit target.
         let mut columns = vec![
             Column::new("#", "#")
+                .p_0()
                 .width(px(66.))
                 .fixed_left()
                 .resizable(false),
@@ -280,7 +389,7 @@ impl Workbench {
                 .unwrap_or_else(|| {
                     px((name.chars().take(30).count() as f32 * 10. + 36.).clamp(142., 320.))
                 });
-            columns.push(Column::new(ix.to_string(), name).width(width));
+            columns.push(Column::new(ix.to_string(), name).p_0().width(width));
         }
         let delegate = DataTable {
             grid,
@@ -289,6 +398,7 @@ impl Workbench {
             focus: cx.focus_handle(),
             overlay: Overlay::new(&self.edits),
             selected: None,
+            menu_target: None,
         };
         let table = cx.new(|cx| {
             TableState::new(delegate, win, cx)

@@ -198,6 +198,9 @@ impl Workbench {
             }
             21 => {
                 self.stage_cell(0, 2, "整数", "73191", cx).unwrap();
+                self.open_dropped(&["blocked.sql".into()], window, cx);
+                assert!(self.busy.is_none() && self.failure && self.edits.len() == 1);
+                self.failure = false;
                 self.page(false, window, cx);
             }
             22 => {
@@ -289,6 +292,59 @@ impl Workbench {
                     self.result().unwrap().grid.rows[0][0],
                     Value::Text("🍎".into())
                 );
+            }
+            44 => {
+                let dir = self.sessions[0]._scratch.as_ref().unwrap().path();
+                let a = dir.join("订单.DB");
+                let b = dir.join("second.db3");
+                rusqlite::Connection::open(&a)
+                    .unwrap()
+                    .execute_batch("CREATE TABLE orders(id INTEGER PRIMARY KEY)")
+                    .unwrap();
+                std::fs::copy(&a, &b).unwrap();
+                let script = dir.join("first.sql");
+                let text = dir.join("second.TXT");
+                std::fs::write(&script, "DROP TABLE orders;").unwrap();
+                std::fs::write(&text, "SELECT 2;").unwrap();
+                self.open_dropped(&[script, a, text, b], window, cx);
+            }
+            45 => {
+                assert_eq!((self.sessions.len(), self.current), (3, 1));
+                assert!(self.sessions[1..].iter().all(|ws| ws.db.read_only()));
+                assert_eq!(
+                    self.sessions[0].output.sets[0].grid.rows[0][0],
+                    Value::Text("🍎".into())
+                );
+                let ws = self.active().unwrap();
+                assert_eq!(ws.label, "订单.DB");
+                assert_eq!(ws.tabs.len(), 2);
+                assert_eq!(ws.editor().input.read(cx).text(), "DROP TABLE orders;");
+                assert_eq!(ws.tabs[1].title, "second.TXT");
+                assert!(ws.history.is_empty() && self.result().is_none() && !ws.dirty(cx));
+                let dirty = ws.tabs[1].input.clone();
+                dirty.update(cx, |input, cx| input.set_value("SELECT 3;", window, cx));
+                self.sessions[1].move_tab(dirty.entity_id(), 0);
+                self.tab_action(dirty.entity_id(), tabs::TabAction::Close, window, cx);
+                assert!(self.dialog.is_some());
+            }
+            46 => {
+                self.dismiss(window, cx);
+                let ws = self.active().unwrap();
+                assert!(ws.tabs[0].dirty(cx));
+                assert_eq!(ws.editor().title, "first.sql");
+                let dir = self.sessions[0]._scratch.as_ref().unwrap().path();
+                self.open_dropped(&[dir.join("second.TXT"), dir.join("订单.DB")], window, cx);
+            }
+            47 => {
+                assert_eq!((self.sessions.len(), self.current), (3, 1));
+                let ws = self.active().unwrap();
+                assert_eq!((ws.tabs.len(), ws.tab), (3, 2));
+                assert!(ws.tabs[0].dirty(cx));
+                let id = ws.editor().input.entity_id();
+                self.tab_action(id, tabs::TabAction::Close, window, cx);
+                self.tab_action(id, tabs::TabAction::Close, window, cx);
+                assert_eq!(self.active().unwrap().tabs.len(), 2);
+                assert!(self.dialog.is_none());
             }
             _ => return true,
         }

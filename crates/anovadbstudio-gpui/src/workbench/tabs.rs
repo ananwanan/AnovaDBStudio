@@ -1,9 +1,18 @@
-use super::ui::{accent, bar, button, line};
+use super::ui::{accent, bar, button, context_menu, line, menu_item};
 use super::*;
 use gpui_component::{
     Disableable,
     button::{Button, ButtonVariants},
 };
+
+#[derive(Clone, Copy)]
+pub(super) enum TabAction {
+    Select,
+    New,
+    Copy,
+    Save,
+    Close,
+}
 
 #[derive(Clone)]
 struct DraggedTab {
@@ -88,6 +97,35 @@ impl Workspace {
 }
 
 impl Workbench {
+    pub(super) fn tab_action(
+        &mut self,
+        editor: EntityId,
+        action: TabAction,
+        win: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        // A menu can outlive a reorder, a tab close or a connection switch.
+        let Some(ws) = self.active() else { return };
+        let Some(ix) = ws
+            .tabs
+            .iter()
+            .position(|tab| tab.input.entity_id() == editor)
+        else {
+            return;
+        };
+        match action {
+            TabAction::Select => self.select_tab(ix, win, cx),
+            TabAction::New => self.add_tab(None, String::new(), win, cx),
+            TabAction::Copy => {
+                let text = ws.tabs[ix].input.read(cx).text().to_string();
+                cx.write_to_clipboard(ClipboardItem::new_string(text));
+                self.status = "已复制整页 SQL".into();
+            }
+            TabAction::Save => self.save_tab(ix, win, cx),
+            TabAction::Close => self.close_tab(ix, win, cx),
+        }
+    }
+
     pub(super) fn select_tab(&mut self, ix: usize, win: &mut Window, cx: &mut Context<Self>) {
         if !self.ready() {
             return;
@@ -101,6 +139,7 @@ impl Workbench {
         self.maximize = false;
         self.prefs.reveal(dock::Pane::Sql);
         ws.switch_tab(ix);
+        self.tab_scroll.scroll_to_item(ix);
         ws.editor()
             .input
             .update(cx, |input, cx| input.focus(win, cx));
@@ -163,13 +202,18 @@ impl Workbench {
     pub(super) fn editor_view(&self, ws: &Workspace, cx: &Context<Self>) -> Div {
         let mut tabs = h_flex()
             .id("sql-tabs")
+            .track_scroll(&self.tab_scroll)
             .flex_1()
             .min_w_0()
             .h_full()
             .overflow_x_scroll()
             .gap_1();
+        let enabled = self.can_interact();
+        let full = ws.tabs.len() >= MAX_TABS;
         for (ix, tab) in ws.tabs.iter().enumerate() {
             let active = ws.tab == ix;
+            let editor = tab.input.entity_id();
+            let owner = cx.weak_entity();
             let mut title = tab.title.chars().take(22).collect::<String>();
             if title.len() < tab.title.len() {
                 title.push('…');
@@ -182,7 +226,7 @@ impl Workbench {
                     .id(("sql-drag", ix))
                     .on_drag(
                         DraggedTab {
-                            editor: tab.input.entity_id(),
+                            editor,
                             label: title.clone(),
                         },
                         |drag, _, _, cx| {
@@ -201,6 +245,7 @@ impl Workbench {
                             && let Some(ws) = this.sessions.get_mut(this.current)
                         {
                             ws.move_tab(drag.editor, ix);
+                            this.tab_scroll.scroll_to_item(ws.tab);
                             cx.notify();
                         }
                     }))
@@ -227,7 +272,33 @@ impl Workbench {
                         .icon(IconName::Close)
                         .compact()
                         .tooltip("关闭页签 · Ctrl+W"),
-                    ),
+                    )
+                    .map(|item| {
+                        let target = context_menu(item, move |menu| {
+                            if !enabled {
+                                return menu;
+                            }
+                            let action = |label, kind| {
+                                menu_item(&owner, label, move |this, win, cx| {
+                                    this.tab_action(editor, kind, win, cx)
+                                })
+                            };
+                            menu.when(!active, |m| {
+                                m.item(action("切换到此页签", TabAction::Select))
+                            })
+                            .item(action("新建查询", TabAction::New).disabled(full))
+                            .separator()
+                            .item(action("复制整页 SQL", TabAction::Copy))
+                            .item(action("另存 SQL 文件…", TabAction::Save))
+                            .separator()
+                            .item(action("关闭页签", TabAction::Close))
+                        });
+                        div()
+                            .id(("sql-tab-menu", editor))
+                            .flex_shrink_0()
+                            .h_full()
+                            .child(target)
+                    }),
             );
         }
         let tab_bar = bar(cx).child(tabs).child(

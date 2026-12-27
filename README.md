@@ -8,7 +8,7 @@
 
 AnovaDBStudio is a desktop database manager for SQLite 3, PostgreSQL, MySQL and MariaDB. This branch adds a **Rust / GPUI** native workbench alongside the existing Tauri 2 / React desktop application.
 
-Run `cargo run --locked -p anovadbstudio-gpui` from the repository root. Choose **打开示例** to explore a temporary store database. Drag Explorer, SQL and Results into splits, tab groups or a floating pane. To migrate, export a JSON file from the original app and preview it in GPUI. Signed updates for portable GPUI builds are opt-in at build time. See the [native workbench guide](docs/user-guide/native-workbench.md) and [verification and gaps](docs/acceptance/GPUI.md).
+Run `cargo run --locked -p anovadbstudio-gpui` from the repository root. Choose **打开示例** to explore a temporary store database. Drop multiple SQLite databases and SQL scripts into the window. Right-click connections, objects, SQL tabs or result cells for common actions. Drag Explorer, SQL and Results into splits, tab groups or a floating pane. To migrate, export a JSON file from the original app and preview it in GPUI. Signed updates for portable GPUI builds are opt-in at build time. See the [native workbench guide](docs/user-guide/native-workbench.md) and [verification and gaps](docs/acceptance/GPUI.md).
 
 The M0–M10 implementations are integrated into `dev` and `main`. The current build version is `0.1.0`, and the stable release target is `v1.0.0`. Cross-platform installation, signed updates, and some database workflows still require validation. [Build version](package.json) · [Development progress](docs/DEVELOPMENT_PROGRESS.md) · [Pending validation](docs/PENDING_VALIDATION.md)
 

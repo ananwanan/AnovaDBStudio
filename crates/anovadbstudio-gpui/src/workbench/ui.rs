@@ -2,7 +2,7 @@ use super::*;
 use gpui_component::{
     Disableable,
     button::{Button, ButtonVariants},
-    menu::{ContextMenuExt, PopupMenuItem},
+    menu::{ContextMenuExt, PopupMenu, PopupMenuItem},
 };
 use std::ops::Range;
 
@@ -48,6 +48,52 @@ pub(super) fn button(
             }
         }))
 }
+
+// ContextMenuExt tests raw bounds, even for content clipped by a scroll
+// container or covered by another pane. Require a hit on the element too.
+pub(super) fn context_menu<E>(
+    element: E,
+    build: impl Fn(PopupMenu) -> PopupMenu + 'static,
+) -> impl IntoElement
+where
+    E: InteractiveElement + ParentElement + Styled + IntoElement + 'static,
+{
+    let hit = std::rc::Rc::new(std::cell::Cell::new(false));
+    let clicked = hit.clone();
+    element
+        .on_mouse_down(MouseButton::Right, move |_, _, _| clicked.set(true))
+        .context_menu(move |menu, win, cx| {
+            if hit.replace(false) {
+                build(menu.when_some(win.focused(cx), |m, focus| m.action_context(focus)))
+            } else {
+                menu
+            }
+        })
+}
+
+pub(super) fn menu_item(
+    owner: &WeakEntity<Workbench>,
+    label: &'static str,
+    action: impl Fn(&mut Workbench, &mut Window, &mut Context<Workbench>) + 'static,
+) -> PopupMenuItem {
+    let owner = owner.clone();
+    let action = std::rc::Rc::new(action);
+    PopupMenuItem::new(label).on_click(move |_, win, cx| {
+        // Let the popup restore focus before a command focuses a new tab or form.
+        let owner = owner.clone();
+        let action = action.clone();
+        win.defer(cx, move |win, cx| {
+            let _ = owner.update(cx, |this, cx| {
+                if this.can_interact() {
+                    this.failure = false;
+                    action(this, win, cx);
+                    cx.notify();
+                }
+            });
+        });
+    })
+}
+
 fn note(text: impl Into<SharedString>, cx: &App) -> Div {
     div()
         .text_xs()
@@ -373,7 +419,7 @@ impl Workbench {
         )
     }
 
-    fn welcome(&self, cx: &Context<Self>) -> Div {
+    fn welcome(&self, cx: &Context<Self>) -> impl IntoElement {
         let color = accent(cx);
         let border = cx.theme().border;
         let bg = cx.theme().background;
@@ -443,8 +489,8 @@ impl Workbench {
                 div()
                     .text_color(cx.theme().muted_foreground)
                     .child(self.nav(
-                        "打开本地数据库文件，或从空白库开始。",
-                        "Open a local file or create a database.",
+                        "可拖入多个 SQLite 库（只读）或 SQL 文件。",
+                        "Drop SQLite files (read-only) or SQL scripts here.",
                     )),
             )
             .child(div().flex_1())
@@ -534,12 +580,36 @@ impl Workbench {
                             .outline(),
                     ),
             );
-        div()
+        let welcome = div()
             .size_full()
             .flex()
             .justify_center()
             .items_center()
-            .child(center)
+            .child(center);
+        let owner = cx.weak_entity();
+        context_menu(welcome, move |menu| {
+            menu.item(menu_item(&owner, "只读打开 SQLite…", |w, win, cx| {
+                w.open_local(true, false, win, cx)
+            }))
+            .item(menu_item(&owner, "读写打开 SQLite…", |w, win, cx| {
+                w.open_local(false, false, win, cx)
+            }))
+            .item(menu_item(&owner, "新建连接…", Self::connect_menu))
+            .separator()
+            .item(menu_item(&owner, "连接管理…", Self::profiles))
+            .item(menu_item(&owner, "打开示例", Self::demo))
+        })
+    }
+
+    fn select_session(&mut self, ix: usize, win: &mut Window, cx: &mut Context<Self>) -> bool {
+        if !self.can_interact() || !self.ready() || ix >= self.sessions.len() {
+            return false;
+        }
+        self.current = ix;
+        self.activate(win, cx);
+        self.status = "连接已切换".into();
+        self.failure = false;
+        true
     }
 
     pub(super) fn sidebar(&self, ws: &Workspace, cx: &Context<Self>) -> Div {
@@ -548,52 +618,74 @@ impl Workbench {
             .w_full()
             .max_h(px(166.))
             .overflow_y_scroll()
+            .track_scroll(&self.session_scroll)
             .px_2()
             .gap_1();
         for (ix, session) in self.sessions.iter().enumerate() {
             let active = self.current == ix;
-            connections = connections.child(
-                h_flex()
-                    .id(("session", ix))
-                    .w_full()
-                    .gap_2()
-                    .px_2()
-                    .rounded_md()
-                    .h(px(39.))
-                    .flex_shrink_0()
-                    .when(active, |d| d.bg(accent(cx).opacity(0.1)))
-                    .hover(|s| s.bg(cx.theme().accent))
-                    .cursor_pointer()
-                    .child(
-                        div()
-                            .size(px(7.))
-                            .rounded_full()
-                            .bg(if session.transaction {
-                                cx.theme().warning
-                            } else {
-                                accent(cx)
-                            }),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .text_ellipsis()
-                            .overflow_hidden()
-                            .whitespace_nowrap()
-                            .child(session.label.clone()),
-                    )
-                    .child(note(session.db.name(), cx))
-                    .on_click(cx.listener(move |this, _, win, cx| {
-                        if this.ready() {
-                            this.current = ix;
-                            this.activate(win, cx);
-                            this.status = "连接已切换".into();
-                            this.failure = false;
-                            cx.notify();
-                        }
-                    })),
-            );
+            let row = h_flex()
+                .id(("session", ix))
+                .w_full()
+                .gap_2()
+                .px_2()
+                .rounded_md()
+                .h(px(39.))
+                .flex_shrink_0()
+                .when(active, |d| d.bg(accent(cx).opacity(0.1)))
+                .hover(|s| s.bg(cx.theme().accent))
+                .cursor_pointer()
+                .child(
+                    div()
+                        .size(px(7.))
+                        .rounded_full()
+                        .bg(if session.transaction {
+                            cx.theme().warning
+                        } else {
+                            accent(cx)
+                        }),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .text_ellipsis()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .child(session.label.clone()),
+                )
+                .child(note(session.db.name(), cx))
+                .on_click(cx.listener(move |this, _, win, cx| {
+                    this.select_session(ix, win, cx);
+                    cx.notify();
+                }));
+            let owner = cx.weak_entity();
+            let snapshot = Arc::downgrade(&session.schema);
+            let menu = context_menu(row, move |menu| {
+                let command =
+                    |label, run: fn(&mut Workbench, &mut Window, &mut Context<Workbench>)| {
+                        let snapshot = snapshot.clone();
+                        menu_item(&owner, label, move |this, win, cx| {
+                            if this.sessions.get(ix).is_some_and(|ws| {
+                                std::sync::Weak::ptr_eq(&snapshot, &Arc::downgrade(&ws.schema))
+                            }) && (this.current == ix || this.select_session(ix, win, cx))
+                            {
+                                run(this, win, cx);
+                            }
+                        })
+                    };
+                menu.when(!active, |m| m.item(command("切换到此连接", |_, _, _| {})))
+                    .item(command("新建查询", |this, win, cx| {
+                        this.add_tab(None, String::new(), win, cx)
+                    }))
+                    .item(command("打开 SQL 文件…", Self::open_sql))
+                    .separator()
+                    .item(command("刷新对象目录", Self::refresh))
+                    .item(command("连接详情", Self::connection_details))
+                    .separator()
+                    .item(command("断开连接…", Self::disconnect))
+            });
+            connections =
+                connections.child(div().id(("session-menu", ix)).flex_shrink_0().child(menu));
         }
         v_flex()
             .size_full()
@@ -702,7 +794,7 @@ impl Workbench {
                 Some(
                     div()
                         .id(("object-menu", ix))
-                        .child(
+                        .child(context_menu(
                             h_flex()
                                 .id(("object", ix))
                                 .h(px(34.))
@@ -757,64 +849,55 @@ impl Workbench {
                                     })
                                     .icon(IconName::Info)
                                     .tooltip("列、外键和定义"),
-                                )
-                                .context_menu(move |menu, _, _| {
-                                    let action = |label: &'static str,
-                                                  run: fn(
-                                        &mut Workbench,
-                                        usize,
-                                        &mut Window,
-                                        &mut Context<Workbench>,
-                                    )| {
-                                        let owner = owner.clone();
-                                        let snapshot = snapshot.clone();
-                                        PopupMenuItem::new(label).on_click(move |_, win, cx| {
-                                            let _ = owner.update(cx, |this, cx| {
-                                                if this.dialog.is_some()
-                                                    || this.busy.is_some()
-                                                    || this.active().is_none_or(|ws| {
-                                                        !std::sync::Weak::ptr_eq(
-                                                            &snapshot,
-                                                            &Arc::downgrade(&ws.schema),
-                                                        )
-                                                    })
-                                                {
-                                                    return;
-                                                }
-                                                run(this, ix, win, cx);
-                                                cx.notify();
-                                            });
-                                        })
-                                    };
-                                    menu.item(action("打开", Self::open_object))
-                                        .item(action("查看列、外键与 DDL", Self::definition))
-                                        .item(action("复制对象名称", |this, ix, _, cx| {
-                                            let o = &this.sessions[this.current].schema.objects[ix];
-                                            cx.write_to_clipboard(ClipboardItem::new_string(
-                                                o.name.clone(),
-                                            ));
-                                            this.status = "已复制对象名称".into();
-                                        }))
-                                        .when(can_design, |m| {
-                                            m.separator().item(action(
-                                                "设计表",
-                                                |this, ix, win, cx| {
-                                                    let o = &this.sessions[this.current]
-                                                        .schema
-                                                        .objects[ix];
-                                                    this.open_tools(
-                                                        Some((o.namespace.clone(), o.name.clone())),
-                                                        win,
-                                                        cx,
-                                                    );
-                                                },
-                                            ))
-                                        })
-                                        .when(has_peer, |m| {
-                                            m.item(action("预览同步 SQL", Self::sync_form))
-                                        })
-                                }),
-                        )
+                                ),
+                            move |menu| {
+                                let action = |label: &'static str,
+                                              run: fn(
+                                    &mut Workbench,
+                                    usize,
+                                    &mut Window,
+                                    &mut Context<Workbench>,
+                                )| {
+                                    let snapshot = snapshot.clone();
+                                    menu_item(&owner, label, move |this, win, cx| {
+                                        if this.active().is_some_and(|ws| {
+                                            std::sync::Weak::ptr_eq(
+                                                &snapshot,
+                                                &Arc::downgrade(&ws.schema),
+                                            )
+                                        }) {
+                                            run(this, ix, win, cx);
+                                        }
+                                    })
+                                };
+                                menu.item(action("打开", Self::open_object))
+                                    .item(action("查看列、外键与 DDL", Self::definition))
+                                    .item(action("复制对象名称", |this, ix, _, cx| {
+                                        let o = &this.sessions[this.current].schema.objects[ix];
+                                        cx.write_to_clipboard(ClipboardItem::new_string(
+                                            o.name.clone(),
+                                        ));
+                                        this.status = "已复制对象名称".into();
+                                    }))
+                                    .when(can_design, |m| {
+                                        m.separator().item(action(
+                                            "设计表",
+                                            |this, ix, win, cx| {
+                                                let o =
+                                                    &this.sessions[this.current].schema.objects[ix];
+                                                this.open_tools(
+                                                    Some((o.namespace.clone(), o.name.clone())),
+                                                    win,
+                                                    cx,
+                                                );
+                                            },
+                                        ))
+                                    })
+                                    .when(has_peer, |m| {
+                                        m.item(action("预览同步 SQL", Self::sync_form))
+                                    })
+                            },
+                        ))
                         .into_any_element(),
                 )
             })
@@ -1069,6 +1152,8 @@ impl Workbench {
                 .child(ws.db.name())
                 .child(if ws.transaction {
                     "● 手动事务中"
+                } else if ws._scratch.is_some() {
+                    "临时库 · 读写"
                 } else if ws.db.read_only() {
                     "只读"
                 } else if matches!(ws.db, Database::Server(_)) {
@@ -1088,6 +1173,7 @@ impl Render for Workbench {
         if !cx.has_active_drag() {
             self.dragging_pane = None;
         }
+        let accept_files = self.can_interact() && self.edits.is_empty();
         let mut root = v_flex()
             .size_full()
             .relative()
@@ -1118,6 +1204,23 @@ impl Render for Workbench {
                 .child(content),
         )
         .child(self.status_bar(cx))
+        // Above floating panes, but transparent to clicks and internal drags.
+        .child(
+            div()
+                .absolute()
+                .inset_0()
+                .drag_over::<ExternalPaths>(move |style, _, _, cx| {
+                    let color = if accept_files {
+                        accent(cx)
+                    } else {
+                        cx.theme().danger
+                    };
+                    style.border_2().border_color(color).bg(color.opacity(0.08))
+                })
+                .on_drop(cx.listener(|this, files: &ExternalPaths, win, cx| {
+                    this.open_dropped(files.paths(), win, cx)
+                })),
+        )
         .when_some(self.palette.clone(), |root, palette| {
             root.child(
                 div()
