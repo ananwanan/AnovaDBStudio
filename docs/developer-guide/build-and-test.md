@@ -1,5 +1,23 @@
 # 构建与测试
 
+## GPUI 原生入口
+
+从仓库根目录使用稳定 Rust。Windows 需要 MSVC 与 Windows SDK。Linux 编译依赖见[验证工作流](../../.github/workflows/m0-validation.yml)中的字体、Wayland、X11 和 xkbcommon 开发包，运行需要图形会话及可用的图形驱动。macOS 使用 Xcode Command Line Tools。原生入口不启动 Vite 或 WebView。
+
+```sh
+cargo run --locked -p anovadbstudio-gpui
+cargo test --locked -p anovadbstudio-gpui
+cargo build --locked --release -p anovadbstudio-gpui
+```
+
+Windows 交互式桌面上可独立运行隐藏窗口检查。它用临时数据库和 GPUI 窗口内的按键分发验证关键工作流。测试不对系统桌面发送按键，不读取真实工作台偏好和片段。完整命令和构建参数见[GPUI 验收](../acceptance/GPUI.md)。
+
+```sh
+cargo test --locked -p anovadbstudio-gpui --lib native_window_smoke -- --ignored --test-threads=1 --nocapture
+```
+
+## 原有工作台与全仓检查
+
 使用 Rust Stable、Node.js 24 和 pnpm 10，保留仓库里的两份锁文件。Linux Desktop 开发需要 WebKitGTK 4.1、GTK 3、libxdo、appindicator、librsvg 和常见编译工具。Windows 需要 MSVC 工具链和 WebView2，macOS 需要 Xcode Command Line Tools。 [Tauri 先决条件](https://v2.tauri.app/start/prerequisites/)
 
 ```sh

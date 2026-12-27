@@ -6,7 +6,9 @@
 
 [![Desktop](https://img.shields.io/badge/desktop-Windows%20%7C%20Linux%20%7C%20macOS-informational)](#technical-stack)
 
-AnovaDBStudio is a professional desktop database manager in the vein of **Navicat and DBeaver**, built with **Tauri 2, Rust, React, and TypeScript**. The workbench supports SQLite 3, PostgreSQL, MySQL, and MariaDB.
+AnovaDBStudio is a desktop database manager for SQLite 3, PostgreSQL, MySQL and MariaDB. This branch adds a **Rust / GPUI** native workbench alongside the existing Tauri 2 / React desktop application.
+
+Run `cargo run --locked -p anovadbstudio-gpui` from the repository root. Choose **打开示例** to explore a temporary store database. The native app keeps its own preferences, connection profiles and snippets. It does not import WebView state. See the [native workbench guide](docs/user-guide/native-workbench.md) and [verification and gaps](docs/acceptance/GPUI.md).
 
 The M0–M10 implementations are integrated into `dev` and `main`. The current build version is `0.1.0`, and the stable release target is `v1.0.0`. Cross-platform installation, signed updates, and some database workflows still require validation. [Build version](package.json) · [Development progress](docs/DEVELOPMENT_PROGRESS.md) · [Pending validation](docs/PENDING_VALIDATION.md)
 
@@ -25,6 +27,7 @@ The M0–M10 implementations are integrated into `dev` and `main`. The current b
 
 | Layer | Technology | Responsibility |
 | --- | --- | --- |
+| Native workbench | GPUI, gpui-component, Tree-sitter | Window, editor, virtual grid, split views and analysis tools |
 | Desktop shell | Tauri 2 | Desktop window, capabilities, IPC, packaging |
 | Backend | Rust (stable) | Database access, schema operations, query jobs |
 | Frontend | React + TypeScript + Vite | Workbench UI |
@@ -43,7 +46,7 @@ Dependency versions are recorded in the Cargo and pnpm lockfiles. [Third-party l
 
 ## Architecture
 
-**The database core must not depend on Tauri or React.** Tauri adapts native commands and React presents the workbench. Drivers own database-specific behavior.
+**The database core stays independent of UI frameworks.** The [native adapter](crates/anovadbstudio-gpui/src) uses typed Rust requests, background jobs and driver-owned connection workers. The following diagram shows the original WebView adapter. Both paths use the same driver registry and remote JSON Lines parser.
 
 ```text
 React + TypeScript
@@ -71,6 +74,7 @@ React + TypeScript
 ```text
 src/                       React workbench, services, stores and localization
 src-tauri/                  Native commands, permissions and desktop packaging
+crates/anovadbstudio-gpui/  Native desktop workbench and driver adapters
 crates/
   anovadbstudio-core/              Driver contracts and typed values
   anovadbstudio-query/             Query jobs, paging and exports
@@ -135,7 +139,14 @@ Platform check results are recorded in the [acceptance directory](docs/acceptanc
 
 ## Getting started
 
-Install stable Rust, Node.js 24, pnpm 10, and the Tauri dependencies for your operating system. Run these commands from the repository root to start the desktop workbench.
+For the native application, install stable Rust and the [platform build dependencies](docs/developer-guide/build-and-test.md). The workspace defaults to the Rust crates. Use `--workspace` to include the Tauri adapter in checks.
+
+```sh
+cargo run --locked -p anovadbstudio-gpui
+cargo test --locked -p anovadbstudio-gpui
+```
+
+For the original desktop application, also install Node.js 24, pnpm 10 and the Tauri dependencies for your operating system.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -159,6 +170,7 @@ See the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for p
 | Product | AnovaDBStudio |
 | Repository | `ananwanan/AnovaDBStudio` |
 | Executable | `anovadbstudio` / `anovadbstudio.exe` |
+| Native development executable | `anovadbstudio-gpui` / `anovadbstudio-gpui.exe` |
 | Application identifier | `cc.ananwanan.anandb` |
 | Stable release target | `v1.0.0` |
 

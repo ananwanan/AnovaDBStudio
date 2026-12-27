@@ -14,7 +14,9 @@ jobs:
   checks:
     name: checks (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    timeout-minutes: 55
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
     strategy:
       fail-fast: false
       matrix:
@@ -40,11 +42,12 @@ jobs:
         with:
           components: rustfmt, clippy
 
-      - name: Install Linux Tauri build dependencies
+      - name: Install Linux desktop build dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev patchelf
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libxcb-xkb-dev libwayland-dev libfontconfig1-dev libfreetype-dev libx11-xcb-dev libxcb1-dev libxcb-xfixes0-dev
 
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@v2
@@ -75,6 +78,9 @@ jobs:
 
       - name: Test Rust workspace
         run: cargo test --workspace --locked
+
+      - name: Link native GPUI executable
+        run: cargo build --locked -p anovadbstudio-gpui
   
   desktop-build:
     name: desktop build (${{ matrix.os }})

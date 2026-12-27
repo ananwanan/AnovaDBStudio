@@ -6,7 +6,9 @@
 
 [![桌面平台](https://img.shields.io/badge/desktop-Windows%20%7C%20Linux%20%7C%20macOS-informational)](#技术栈)
 
-AnovaDBStudio（仓库：`AnovaDBStudio`）定位为类似 **Navicat / DBeaver** 的专业数据库管理器，采用 **Tauri 2 + Rust + React + TypeScript** 构建。工作台支持 SQLite 3、PostgreSQL、MySQL 和 MariaDB。
+AnovaDBStudio 是面向 SQLite 3、PostgreSQL、MySQL 和 MariaDB 的桌面数据库管理工具。本分支提供 **Rust / GPUI 原生工作台**，同时保留已有的 Tauri 2 / React 桌面版。
+
+在仓库根目录运行 `cargo run --locked -p anovadbstudio-gpui`，选择「打开示例」即可体验临时商店数据库。原生版单独保存偏好、连接配置和片段，不会导入 WebView 中的布局和草稿。参见[原生工作台指南](docs/user-guide/native-workbench.md)和[验证范围与差异](docs/acceptance/GPUI.md)。
 
 M0–M10 的实现已包含在 `dev` 和 `main`。当前构建版本为 `0.1.0`，稳定发布目标为 `v1.0.0`。跨平台安装、签名更新和部分数据库场景仍待验收。 [构建版本](package.json) · [开发进度](docs/DEVELOPMENT_PROGRESS.md) · [待验事项](docs/PENDING_VALIDATION.md)
 
@@ -25,6 +27,7 @@ M0–M10 的实现已包含在 `dev` 和 `main`。当前构建版本为 `0.1.0`�
 
 | 层级 | 技术 | 职责 |
 | --- | --- | --- |
+| 原生工作台 | GPUI、gpui-component、Tree-sitter | 窗口、编辑器、虚拟表格、分栏和分析工具 |
 | 桌面外壳 | Tauri 2 | 桌面窗口、权限、进程间通信与打包 |
 | 后端 | Rust（稳定版） | 数据库访问、结构操作和查询任务 |
 | 前端 | React + TypeScript + Vite | 工作台界面 |
@@ -43,7 +46,7 @@ M0–M10 的实现已包含在 `dev` 和 `main`。当前构建版本为 `0.1.0`�
 
 ## 架构
 
-**数据库核心须独立于 Tauri 和 React。** Tauri 负责原生命令适配，React 负责呈现工作台，各驱动负责对应数据库的专用行为。
+**数据库核心独立于界面框架。** [GPUI 适配层](crates/anovadbstudio-gpui/src)通过 Rust 类型、后台作业和驱动所属的连接工作线程访问数据库。下图展示原有 WebView 路径。两套入口共用驱动注册表及远程 JSON Lines 解析器。
 
 ```text
 React + TypeScript
@@ -71,6 +74,7 @@ React + TypeScript
 ```text
 src/                       React 工作台、服务、状态与本地化
 src-tauri/                  原生命令、权限与桌面打包
+crates/anovadbstudio-gpui/  GPUI 原生工作台与驱动适配层
 crates/
   anovadbstudio-core/              驱动契约与类型化值
   anovadbstudio-query/             查询任务、分页与导出
@@ -135,7 +139,14 @@ docs/                       指南、架构、里程碑与验收
 
 ## 快速开始
 
-先安装 Rust Stable、Node.js 24、pnpm 10 及对应系统的 Tauri 依赖，再从仓库根目录启动桌面工作台。
+原生版需要 Rust Stable 和[系统构建依赖](docs/developer-guide/build-and-test.md)。工作区默认选择 Rust crates，完整检查使用 `--workspace` 包含 Tauri 适配层。
+
+```sh
+cargo run --locked -p anovadbstudio-gpui
+cargo test --locked -p anovadbstudio-gpui
+```
+
+启动原有桌面版还需要 Node.js 24、pnpm 10 及对应系统的 Tauri 依赖。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -159,6 +170,7 @@ pnpm tauri dev
 | 产品 | AnovaDBStudio |
 | 仓库 | `ananwanan/AnovaDBStudio` |
 | 可执行文件 | `anovadbstudio` / `anovadbstudio.exe` |
+| 原生开发版可执行文件 | `anovadbstudio-gpui` / `anovadbstudio-gpui.exe` |
 | 应用标识符 | `cc.ananwanan.anandb` |
 | 稳定版目标 | `v1.0.0` |
 
