@@ -18,6 +18,7 @@ pub enum WorkbenchFileFormat {
     Sql,
     Svg,
     Png,
+    Migration,
 }
 
 impl WorkbenchFileFormat {
@@ -26,6 +27,7 @@ impl WorkbenchFileFormat {
             Self::Sql => ("sql", "query.sql", MAX_SQL_BYTES),
             Self::Svg => ("svg", "diagram.svg", MAX_DIAGRAM_BYTES),
             Self::Png => ("png", "diagram.png", MAX_DIAGRAM_BYTES),
+            Self::Migration => ("json", "anovadbstudio-migration.json", 1024 * 1024),
         }
     }
 
@@ -46,6 +48,14 @@ impl WorkbenchFileFormat {
                 Err(invalid("Invalid or oversized file contents"))
             }
             Self::Svg if !text.starts_with("<svg ") => Err(invalid("Invalid SVG document")),
+            Self::Migration => {
+                let package = serde_json::from_str::<serde_json::Value>(&text)
+                    .map_err(|_| invalid("Invalid migration document"))?;
+                if package["format"] != "anovadbstudio-webview" || package["version"] != 1 {
+                    return Err(invalid("Unsupported migration document"));
+                }
+                Ok(text.into_bytes())
+            }
             _ => Ok(text.into_bytes()),
         }
     }
@@ -156,6 +166,23 @@ mod tests {
 
     #[test]
     fn validates_export_type_and_byte_bounds() {
+        let package = include_str!("../../../tests/integration/gpui-migration.json");
+        assert_eq!(
+            WorkbenchFileFormat::Migration
+                .into_bytes(package.to_owned())
+                .unwrap(),
+            package.as_bytes()
+        );
+        assert!(
+            WorkbenchFileFormat::Migration
+                .into_bytes("{}".into())
+                .is_err()
+        );
+        assert!(
+            WorkbenchFileFormat::Migration
+                .into_bytes(" ".repeat(1024 * 1024 + 1))
+                .is_err()
+        );
         assert!(
             WorkbenchFileFormat::Png
                 .into_bytes(STANDARD.encode(b"not a png"))

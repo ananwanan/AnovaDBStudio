@@ -46,6 +46,7 @@ async fn connect(
     };
     crate::driver_registry::resolve(engine, Capability::SshTunnel)?;
     request.config.validate().map_err(driver_error)?;
+    let metadata = ssh.route();
     let tunnel = ssh
         .connect(
             files,
@@ -54,7 +55,7 @@ async fn connect(
             request.config.connect_timeout_ms,
         )
         .await?;
-    let route = tunnel.local_addr();
+    let route = (tunnel.local_addr(), metadata);
     blocking(move || state.open_at(request, test_only, Some(route), tunnel)).await
 }
 

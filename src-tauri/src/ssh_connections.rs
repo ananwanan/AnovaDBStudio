@@ -175,7 +175,28 @@ enum SshAuthRequest {
     },
 }
 
+/// Non-secret routing metadata for user-initiated profile exports.
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SshRoute {
+    host: String,
+    port: u16,
+    username: String,
+    private_key: bool,
+    custom_hosts: bool,
+}
+
 impl SshRequest {
+    pub(crate) fn route(&self) -> SshRoute {
+        SshRoute {
+            host: self.host.clone(),
+            port: self.port,
+            username: self.username.clone(),
+            private_key: matches!(self.authentication, SshAuthRequest::PrivateKey { .. }),
+            custom_hosts: self.known_hosts_token.is_some(),
+        }
+    }
+
     pub(crate) async fn connect(
         self,
         files: &SshFiles,
@@ -236,6 +257,22 @@ fn internal_error() -> AppError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn route_metadata_preserves_auth_mode_without_tokens_or_credentials() {
+        let request: SshRequest = serde_json::from_value(serde_json::json!({
+            "host": "jump.internal", "port": 22, "username": "dev",
+            "knownHostsToken": "selected-file",
+            "authentication": {"type":"privateKey", "keyToken": "key-grant", "passphrase": "private"}
+        })).unwrap();
+        assert_eq!(
+            serde_json::to_value(request.route()).unwrap(),
+            serde_json::json!({
+                "host": "jump.internal", "port": 22, "username": "dev",
+                "privateKey": true, "customHosts": true
+            })
+        );
+    }
 
     #[test]
     fn selections_are_scoped_to_kind_and_lifetime() {

@@ -21,6 +21,8 @@ export interface RemoteConnectionRequest {
 export interface RemoteConnection {
   id: string;
   config: RemoteConfig;
+  // Older adapters do not report the route. Never infer direct access from its absence.
+  ssh?: { host: string; port: number; username: string; privateKey: boolean; customHosts: boolean } | null;
   connected: boolean;
   info: {
     dialect: RemoteDialect;
@@ -153,6 +155,10 @@ export function decodeRemoteConnection(value: unknown): RemoteConnection {
   if (!isRecord(value) || !text(value.id) || typeof value.connected !== "boolean" ||
     !isRecord(value.config) || !isRecord(value.info) || !isRecord(value.info.capabilities)) invalid();
   const config = value.config;
+  const ssh = value.ssh;
+  if (ssh != null && (!isRecord(ssh) || !text(ssh.host) || !text(ssh.username) ||
+    !isUint(ssh.port) || ssh.port < 1 || ssh.port > 65535 ||
+    typeof ssh.privateKey !== "boolean" || typeof ssh.customHosts !== "boolean")) invalid();
   const info = value.info;
   if (![config.host, config.database, config.username, info.database, info.version].every(text) ||
     !isUint(config.port) || config.port > 65535 || !isUint(config.connectTimeoutMs) ||

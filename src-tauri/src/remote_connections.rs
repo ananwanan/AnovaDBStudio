@@ -12,6 +12,7 @@ use anovadbstudio_query::worker::SessionWorker;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, AppErrorCode};
+use crate::ssh_connections::SshRoute;
 
 const MAX_CONNECTIONS: u64 = 8;
 
@@ -30,6 +31,7 @@ pub struct RemoteConnectionRequest {
 pub struct RemoteConnection {
     pub id: String,
     pub config: ConnectionConfig,
+    pub(crate) ssh: Option<SshRoute>,
     pub info: DatabaseInfo,
     pub connected: bool,
 }
@@ -60,7 +62,7 @@ impl RemoteManager {
         &self,
         request: RemoteConnectionRequest,
         test_only: bool,
-        route: Option<SocketAddr>,
+        route: Option<(SocketAddr, SshRoute)>,
         guard: T,
     ) -> Result<RemoteConnection, AppError> {
         if self.shutting_down.load(Ordering::Acquire) {
@@ -103,6 +105,7 @@ impl RemoteManager {
         }
         let save = request.remember_password && !test_only;
         let worker_config = request.config.clone();
+        let (route, ssh) = route.unzip();
         let dialect = request.dialect;
         let remember = if save { supplied.clone() } else { None };
         let worker =
@@ -141,6 +144,7 @@ impl RemoteManager {
         let connection = RemoteConnection {
             id: id.clone(),
             config: request.config,
+            ssh,
             info: worker.info.clone(),
             connected: true,
         };
