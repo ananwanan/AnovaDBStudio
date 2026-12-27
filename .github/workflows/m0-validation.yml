@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main, dev]
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: macOS architecture for this validation
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
 
 permissions:
   contents: read
@@ -20,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, ubuntu-24.04, macos-15, macos-15-intel]
+        os: [windows-2022, ubuntu-24.04, "${{ inputs.macos_runner || 'macos-15' }}"]
 
     steps:
       - name: Checkout
@@ -98,7 +104,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, ubuntu-24.04, macos-15]
+        os: [windows-2022, ubuntu-24.04, "${{ inputs.macos_runner || 'macos-15' }}"]
 
     steps:
       - name: Checkout

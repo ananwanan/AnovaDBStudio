@@ -13,6 +13,11 @@ members = [
 resolver = "3"
 default-members = ["crates/*"]
 
+[patch.crates-io]
+# GPUI's zed-async-tar requires xattr 0.2, which references libc::ENOATTR
+# even on Linux. Remove the bridge when the upstream dependency uses xattr 1.
+xattr = { path = "compat/xattr" }
+
 [profile.release]
 codegen-units = 1
 lto = true
