@@ -1,6 +1,6 @@
 mod connections;
 mod designer;
-mod profiles;
+pub(super) mod profiles;
 
 use super::*;
 use anovadbstudio_core::ConnectionConfig;
@@ -269,6 +269,7 @@ impl Workbench {
                 Ok(s @ 1..=300) => {
                     self.prefs.timeout = s * 1000;
                     self.prefs.capture = values[1] == "完整快照";
+                    self.prefs.command_key = dialog.choice(5);
                     self.update_settings(dialog.choice(2), dialog.choice(3), dialog.choice(4), cx);
                     self.status = "偏好已更新".into();
                     self.prefs
@@ -402,6 +403,28 @@ impl Workbench {
             footer = footer.child(self.connection_actions(d, cx));
         } else if let Form::Design(kind) = d.form {
             footer = footer.child(self.designer_actions(kind, d, cx));
+        } else if matches!(d.form, Form::Settings) {
+            footer = footer
+                .child(
+                    Button::new("import-legacy")
+                        .small()
+                        .ghost()
+                        .label("导入原版配置")
+                        .on_click(cx.listener(|this, _, win, cx| {
+                            this.dismiss(win, cx);
+                            this.import_legacy(win, cx);
+                        })),
+                )
+                .child(
+                    Button::new("check-update")
+                        .small()
+                        .ghost()
+                        .label("检查签名更新")
+                        .on_click(cx.listener(|this, _, win, cx| {
+                            this.dismiss(win, cx);
+                            this.check_update(win, cx);
+                        })),
+                );
         } else if let Some(content) = d.content.clone() {
             footer = footer.child(
                 Button::new("copy-detail")
@@ -535,6 +558,11 @@ impl Workbench {
                     "导航语言 / Navigation",
                     vec!["简体中文", "English"],
                     self.prefs.language,
+                ),
+                Field::Choice(
+                    "命令面板快捷键",
+                    vec!["Ctrl+P / Ctrl+Shift+P", "Ctrl+K", "禁用"],
+                    self.prefs.command_key,
                 ),
             ],
             ("应用", Form::Settings),

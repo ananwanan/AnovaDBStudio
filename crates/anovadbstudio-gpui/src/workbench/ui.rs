@@ -3,7 +3,6 @@ use gpui_component::{
     Disableable,
     button::{Button, ButtonVariants},
     menu::{ContextMenuExt, PopupMenuItem},
-    resizable::{h_resizable, resizable_panel, v_resizable},
 };
 use std::ops::Range;
 
@@ -75,20 +74,12 @@ impl Workbench {
         ["Ctrl+Enter", "Ctrl+Shift+Enter", "F9"][self.prefs.run_key]
     }
 
-    pub(super) fn toggle_split(&mut self, _: &mut Window, cx: &mut Context<Self>) {
-        self.prefs.split = !self.prefs.split;
-        self.maximize = false;
-        cx.notify();
-    }
-
     pub(super) fn toggle_results(&mut self, win: &mut Window, cx: &mut Context<Self>) {
         self.maximize = !self.maximize;
         if self.maximize {
             self.focus_grid(win, cx);
-        } else if let Some(ws) = self.active() {
-            ws.editor()
-                .input
-                .update(cx, |input, cx| input.focus(win, cx));
+        } else {
+            self.focus_pane(dock::Pane::Sql, win, cx);
         }
         cx.notify();
     }
@@ -101,6 +92,13 @@ impl Workbench {
     ) {
         let key = &event.keystroke;
         let ctrl = key.modifiers.control || key.modifiers.platform;
+        if self.dragging_pane.is_some() && key.key == "escape" {
+            cx.stop_active_drag(win);
+            self.dragging_pane = None;
+            cx.stop_propagation();
+            cx.notify();
+            return;
+        }
         if self.toolbox.is_some() {
             return;
         }
@@ -120,7 +118,7 @@ impl Workbench {
             }
             return;
         }
-        if self.hub.is_some() {
+        if self.hub.is_some() && self.busy.is_none() {
             if key.key == "escape" {
                 self.leave_hub(win, cx);
                 cx.stop_propagation();
@@ -135,7 +133,12 @@ impl Workbench {
             }
             return;
         }
-        if self.analysis.is_none() && ctrl && key.key == "p" {
+        let palette_key = match self.prefs.command_key {
+            0 => key.key == "p",
+            1 => key.key == "k" && !key.modifiers.shift,
+            _ => false,
+        };
+        if self.analysis.is_none() && ctrl && !key.modifiers.alt && palette_key {
             self.open_palette(win, cx);
             cx.stop_propagation();
             return;
@@ -150,14 +153,16 @@ impl Workbench {
         }
         match (ctrl, key.key.as_str()) {
             (true, "enter")
-                if self.prefs.run_key == usize::from(key.modifiers.shift) && !self.maximize =>
+                if self.prefs.run_key == usize::from(key.modifiers.shift)
+                    && self.pane_visible(dock::Pane::Sql) =>
             {
                 self.run_sql(false, win, cx)
             }
-            (false, "f9") if self.prefs.run_key == 2 && !self.maximize => {
+            (false, "f9") if self.prefs.run_key == 2 && self.pane_visible(dock::Pane::Sql) => {
                 self.run_sql(false, win, cx)
             }
             (false, "f6") => self.toggle_results(win, cx),
+            (true, "0") if key.modifiers.shift => self.reset_layout(win, cx),
             (true, "tab") => {
                 let ws = &self.sessions[self.current];
                 let n = ws.tabs.len();
@@ -168,14 +173,16 @@ impl Workbench {
                 )
             }
             (true, "n") => self.add_tab(None, String::new(), win, cx),
-            (true, "s") => self.save_sql(win, cx),
+            (true, "s") if self.pane_visible(dock::Pane::Sql) => self.save_sql(win, cx),
             (true, "o") => self.open_sql(win, cx),
             (true, "l") => {
-                self.show_sidebar = true;
-                self.search.update(cx, |input, cx| input.focus(win, cx));
+                self.maximize = false;
+                self.focus_pane(dock::Pane::Explorer, win, cx);
             }
-            (true, "w") => self.close_tab(self.sessions[self.current].tab, win, cx),
-            (false, "f2") => self.edit_cell(win, cx),
+            (true, "w") if self.pane_visible(dock::Pane::Sql) => {
+                self.close_tab(self.sessions[self.current].tab, win, cx)
+            }
+            (false, "f2") if self.pane_visible(dock::Pane::Results) => self.edit_cell(win, cx),
             (false, "f5") => self.refresh(win, cx),
             (true, "c")
                 if self
@@ -191,12 +198,17 @@ impl Workbench {
         cx.notify();
     }
     fn header(&self, compact: bool, cx: &Context<Self>) -> Div {
-        let mut head = bar(cx).h(px(54.)).px_4().gap_2().child(mark()).child(
-            div()
-                .text_base()
-                .font_weight(FontWeight::SEMIBOLD)
-                .child("AnovaDBStudio"),
-        );
+        let mut head = bar(cx)
+            .h(px(dock::view::HEADER))
+            .px_4()
+            .gap_2()
+            .child(mark())
+            .child(
+                div()
+                    .text_base()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child("AnovaDBStudio"),
+            );
         if let Some(ws) = self.active() {
             let tools_label = if matches!(ws.db, Database::Local(_)) {
                 self.nav("SQLite 工具", "SQLite tools")
@@ -206,8 +218,14 @@ impl Workbench {
             head = head
                 .child(line(cx))
                 .child(
-                    button(cx, "sidebar", "", |this, _, _| {
-                        this.show_sidebar = !this.show_sidebar
+                    button(cx, "sidebar", "", |this, win, cx| {
+                        this.maximize = false;
+                        this.prefs.show_sidebar = !this.prefs.show_sidebar;
+                        if this.prefs.show_sidebar {
+                            this.focus_pane(dock::Pane::Explorer, win, cx);
+                        } else {
+                            this.focus.focus(win);
+                        }
                     })
                     .icon(IconName::PanelLeft)
                     .tooltip("侧栏"),
@@ -266,6 +284,14 @@ impl Workbench {
                         .tooltip(self.nav("切换分栏", "Toggle split")),
                 )
                 .child(
+                    button(cx, "reset-layout", "", Self::reset_layout)
+                        .icon(IconName::Undo)
+                        .tooltip(self.nav(
+                            "重置停靠布局 · Ctrl+Shift+0",
+                            "Reset docking · Ctrl+Shift+0",
+                        )),
+                )
+                .child(
                     button(cx, "maximize", "", Self::toggle_results)
                         .icon(IconName::Maximize)
                         .tooltip(self.nav("最大化或还原结果 · F6", "Toggle results · F6")),
@@ -296,7 +322,11 @@ impl Workbench {
             .child(
                 button(cx, "palette", "", Self::open_palette)
                     .icon(IconName::Search)
-                    .tooltip(self.nav("快速打开 · Ctrl+P", "Quick open · Ctrl+P")),
+                    .tooltip(format!(
+                        "{} · {}",
+                        self.nav("快速打开", "Quick open"),
+                        self.prefs.command_shortcut()
+                    )),
             )
             .child(
                 button(cx, "theme", "", |this, win, cx| {
@@ -512,7 +542,7 @@ impl Workbench {
             .child(center)
     }
 
-    fn sidebar(&self, ws: &Workspace, cx: &Context<Self>) -> Div {
+    pub(super) fn sidebar(&self, ws: &Workspace, cx: &Context<Self>) -> Div {
         let mut connections = v_flex()
             .id("connections")
             .w_full()
@@ -790,7 +820,7 @@ impl Workbench {
             })
             .collect()
     }
-    fn results(&self, ws: &Workspace, cx: &Context<Self>) -> Div {
+    pub(super) fn results(&self, ws: &Workspace, cx: &Context<Self>) -> Div {
         let mut body = v_flex()
             .size_full()
             .overflow_hidden()
@@ -800,7 +830,7 @@ impl Workbench {
             let message = if self.busy.is_some() {
                 self.status.clone()
             } else if ws.output.summary.is_empty() {
-                "运行 SQL 或选择左侧表，结果将显示在这里".into()
+                "运行 SQL 或选择表，结果将显示在这里".into()
             } else {
                 ws.output.summary.clone()
             };
@@ -996,73 +1026,12 @@ impl Workbench {
         )
     }
 
-    fn workspace(&self, ws: &Workspace, cx: &Context<Self>) -> AnyElement {
-        let weak = cx.weak_entity();
-        if self.maximize {
-            return self.results(ws, cx).into_any_element();
-        }
-        let split = self.prefs.split;
-        let panels = (if split {
-            h_resizable("sql-beside-results")
-        } else {
-            v_resizable("editor-results")
-        })
-        .child(
-            resizable_panel()
-                .size(px(if split {
-                    self.prefs.side_width
-                } else {
-                    self.prefs.editor
-                }))
-                .size_range(px(if split { 260. } else { 135. })..px(1800.))
-                .child(self.editor_view(ws, cx)),
-        )
-        .child(
-            resizable_panel()
-                .size_range(px(if split { 280. } else { 140. })..px(4000.))
-                .child(self.results(ws, cx)),
-        )
-        .on_resize(move |state, _, cx| {
-            if let Some(size) = state.read(cx).sizes().first().copied() {
-                let _ = weak.update(cx, |this, _| {
-                    if split {
-                        this.prefs.side_width = size.into()
-                    } else {
-                        this.prefs.editor = size.into()
-                    }
-                });
-            }
-        });
-        if !self.show_sidebar {
-            return panels.into_any_element();
-        }
-        let weak = cx.weak_entity();
-        h_resizable("workspace")
-            .child(
-                resizable_panel()
-                    .size(px(self.prefs.sidebar))
-                    .size_range(px(195.)..px(450.))
-                    .child(self.sidebar(ws, cx)),
-            )
-            .child(
-                resizable_panel()
-                    .size_range(px(540.)..px(4000.))
-                    .child(panels),
-            )
-            .on_resize(move |state, _, cx| {
-                if let Some(size) = state.read(cx).sizes().first().copied() {
-                    let _ = weak.update(cx, |this, _| this.prefs.sidebar = size.into());
-                }
-            })
-            .into_any_element()
-    }
-
     fn status_bar(&self, cx: &Context<Self>) -> Div {
         let mut status = h_flex()
             .w_full()
             .px_3()
             .gap_2()
-            .h(px(30.))
+            .h(px(dock::view::STATUS))
             .flex_shrink_0()
             .text_xs()
             .border_t_1()
@@ -1116,6 +1085,9 @@ impl Workbench {
 
 impl Render for Workbench {
     fn render(&mut self, win: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if !cx.has_active_drag() {
+            self.dragging_pane = None;
+        }
         let mut root = v_flex()
             .size_full()
             .relative()
@@ -1132,7 +1104,7 @@ impl Render for Workbench {
         } else {
             root = root.child(self.header(win.viewport_size().width < px(1060.), cx));
             if let Some(ws) = self.active() {
-                self.workspace(ws, cx)
+                self.workspace(ws, win, cx)
             } else {
                 self.welcome(cx).into_any_element()
             }

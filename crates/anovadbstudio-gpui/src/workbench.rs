@@ -6,16 +6,19 @@ JOIN orders o ON c.id = o.customer_id
 GROUP BY c.id, c.name
 ORDER BY total DESC;";
 mod comparison;
+mod dock;
 mod editor;
 mod forms;
 mod grid;
 mod hub;
+mod migration;
 mod palette;
 mod paste;
-#[cfg(all(test, target_os = "windows"))]
+#[cfg(all(test, any(target_os = "windows", target_os = "linux")))]
 mod smoke;
 mod tabs;
 mod ui;
+mod updates;
 
 use crate::{
     model::*,
@@ -43,7 +46,7 @@ use std::{
     time::Duration,
 };
 
-#[derive(serde::Deserialize, serde::Serialize)]
+#[derive(Clone, serde::Deserialize, serde::Serialize)]
 #[serde(default)]
 pub(super) struct Preferences {
     pub dark: bool,
@@ -53,9 +56,13 @@ pub(super) struct Preferences {
     capture: bool,
     history: usize,
     run_key: usize,
+    command_key: usize,
     pub language: usize,
     split: bool,
     side_width: f32,
+    #[serde(deserialize_with = "dock::restore")]
+    dock: Option<dock::Layout>,
+    show_sidebar: bool,
     summaries: Vec<hub::Summary>,
 }
 
@@ -69,9 +76,12 @@ impl Default for Preferences {
             capture: false,
             history: 1,
             run_key: 0,
+            command_key: 0,
             language: 0,
             split: false,
             side_width: 490.,
+            dock: None,
+            show_sidebar: true,
             summaries: vec![],
         }
     }
@@ -99,6 +109,7 @@ impl Preferences {
         prefs.timeout = prefs.timeout.clamp(100, 300_000);
         prefs.history = prefs.history.min(2);
         prefs.run_key = prefs.run_key.min(2);
+        prefs.command_key = prefs.command_key.min(2);
         prefs.language = prefs.language.min(1);
         prefs.side_width = prefs.side_width.clamp(275., 1200.);
         prefs.summaries.truncate(100);
@@ -111,15 +122,39 @@ impl Preferences {
         let Some(path) = Self::path() else {
             return Ok(());
         };
+        self.save_to(&path)
+    }
+    fn save_to(&self, path: &Path) -> std::io::Result<()> {
         let Some(parent) = path.parent() else {
             return Ok(());
         };
         std::fs::create_dir_all(parent)?;
+        let _lock = config_lock(path)?;
+        // Failed migration must not be followed by a destructive fallback
+        // save of default preferences when the workbench closes.
+        match hub::read_bounded(path) {
+            Ok(bytes) => {
+                serde_json::from_slice::<Self>(&bytes)?;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
         let mut file = tempfile::NamedTempFile::new_in(parent)?;
         serde_json::to_writer(&mut file, self)?;
         file.persist(path)?;
         Ok(())
     }
+}
+
+// All configuration writers share these per-file locks, including migration.
+fn config_lock(path: &Path) -> std::io::Result<std::fs::File> {
+    let lock = std::fs::File::options()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path.with_extension("lock"))?;
+    lock.try_lock()?;
+    Ok(lock)
 }
 
 #[derive(Clone)]
@@ -231,7 +266,7 @@ pub(super) struct Workbench {
     activity: Vec<hub::Activity>,
     reference: Option<(String, Arc<Grid>)>,
     maximize: bool,
-    show_sidebar: bool,
+    dragging_pane: Option<dock::Pane>,
     _shortcuts: Subscription,
     focus: FocusHandle,
 }
@@ -244,7 +279,8 @@ fn file_name(path: &Path) -> String {
 }
 
 impl Workbench {
-    pub fn new(prefs: Preferences, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(mut prefs: Preferences, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        prefs.init_dock(window);
         let search = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder("搜索表、列、索引…")
@@ -301,7 +337,7 @@ impl Workbench {
             activity: vec![],
             reference: None,
             maximize: false,
-            show_sidebar: true,
+            dragging_pane: None,
             focus,
         }
     }
@@ -479,10 +515,11 @@ impl Workbench {
     }
 
     fn activate(&mut self, win: &mut Window, cx: &mut Context<Self>) {
+        self.maximize = false;
         self.search.update(cx, |i, cx| i.set_value("", win, cx));
         self.filter_objects(cx);
         self.sync_table(win, cx);
-        if let Some(ws) = self.active() {
+        if let Some(ws) = self.active().filter(|_| self.pane_visible(dock::Pane::Sql)) {
             ws.editor().input.update(cx, |i, cx| i.focus(win, cx));
         } else {
             self.focus.focus(win);
@@ -706,6 +743,9 @@ impl Workbench {
                     summary,
                     ..Default::default()
                 };
+                if !this.failure && this.prefs.reveal(dock::Pane::Results) {
+                    this.focus.focus(window);
+                }
                 this.sync_table(window, cx);
             },
             win,
@@ -716,7 +756,7 @@ impl Workbench {
     fn cancel_job(&mut self) {
         if let Some(cancel) = &self.cancel {
             cancel.store(true, Ordering::Release);
-            self.status = "已请求取消，等待数据库确认…".into();
+            self.status = "已请求取消，等待任务结束…".into();
         }
     }
 }

@@ -1,10 +1,10 @@
-//! Opt-in native Windows test. Uses GPUI's actual window and graphics device
+//! Opt-in native test. Uses GPUI's actual window and graphics device
 //! without showing the window or sending input to the desktop.
 use super::*;
 use gpui_component::Root;
 
 #[::core::prelude::v1::test]
-#[ignore = "requires an interactive Windows desktop and graphics adapter"]
+#[ignore = "requires a desktop display and graphics adapter"]
 fn native_window_smoke() {
     let finished = Arc::new(AtomicBool::new(false));
     let success = finished.clone();
@@ -24,6 +24,10 @@ fn native_window_smoke() {
                 ..Default::default()
             };
             cx.open_window(options, move |window, cx| {
+                // GPUI defers the requested Windows placement until a window is
+                // shown. Set a real hidden viewport before exercising layout.
+                #[cfg(target_os = "windows")]
+                window.resize(size(px(1230.), px(780.)));
                 let studio = cx.new(|cx| Workbench::new(Preferences::default(), window, cx));
                 let view = studio.clone();
                 window
@@ -33,7 +37,7 @@ fn native_window_smoke() {
                         let mut failed = false;
                         loop {
                             Timer::after(Duration::from_millis(35)).await;
-                            if started.elapsed() > Duration::from_secs(40) {
+                            if started.elapsed() > Duration::from_secs(120) {
                                 eprintln!("step {step} timed out");
                                 failed = true;
                                 break;
@@ -43,16 +47,26 @@ fn native_window_smoke() {
                                     if view.read(cx).busy.is_some() {
                                         return false;
                                     }
+                                    if step == 0 {
+                                        let viewport = window.viewport_size();
+                                        if viewport.width < px(880.) || viewport.height < px(560.) {
+                                            return false;
+                                        }
+                                        view.update(cx, |this, cx| this.reset_layout(window, cx));
+                                    }
                                     window.refresh();
                                     window.draw(cx).clear();
                                     eprintln!("Rendered scene {step}");
+                                    let layout = view.read(cx).prefs.dock.clone();
+                                    view.update(cx, |this, cx| this.dock_step(step, window, cx));
                                     let key = match step {
                                         1 => Some("ctrl-enter"),
                                         4 => Some("ctrl-n"),
                                         6 => Some("ctrl-tab"),
                                         11 => Some("ctrl-shift-p"),
-                                        12 => Some("escape"),
+                                        12 | 43 => Some("escape"),
                                         13 | 14 => Some("f6"),
+                                        36 | 41 => Some("ctrl-shift-0"),
                                         _ => None,
                                     };
                                     if let Some(key) = key {
@@ -67,6 +81,17 @@ fn native_window_smoke() {
                                                     "step {step} failed: {}",
                                                     this.status
                                                 );
+                                                match step {
+                                                    37..=40 => assert_ne!(
+                                                        layout, this.prefs.dock,
+                                                        "drag {step}"
+                                                    ),
+                                                    42 | 43 => assert_eq!(
+                                                        layout, this.prefs.dock,
+                                                        "cancel {step}"
+                                                    ),
+                                                    _ => {}
+                                                }
                                                 this.smoke_step(step, window, cx)
                                             }),
                                         );
@@ -240,6 +265,30 @@ impl Workbench {
                     Value::Text("🍎".into())
                 );
                 assert!(self.active().unwrap().history.is_empty());
+            }
+            36 | 41 => assert!(self.prefs.show_sidebar && !self.prefs.split),
+            37 => {
+                assert!(self.pane_visible(dock::Pane::Explorer));
+                assert!(!self.pane_visible(dock::Pane::Sql));
+                assert!(self.pane_visible(dock::Pane::Results));
+            }
+            38 => {
+                assert!(self.pane_visible(dock::Pane::Sql));
+                assert!(self.pane_visible(dock::Pane::Explorer));
+            }
+            39 => self.toggle_float(dock::Pane::Sql, window, cx),
+            40 => {
+                let saved = serde_json::to_vec(&self.prefs).unwrap();
+                let restored: Preferences = serde_json::from_slice(&saved).unwrap();
+                assert_eq!(restored.dock, self.prefs.dock);
+                self.prefs = restored;
+            }
+            42 | 43 => {
+                assert!(!cx.has_active_drag() && self.dragging_pane.is_none());
+                assert_eq!(
+                    self.result().unwrap().grid.rows[0][0],
+                    Value::Text("🍎".into())
+                );
             }
             _ => return true,
         }

@@ -8,21 +8,21 @@ use std::{
     io::{ErrorKind, Read, Write},
 };
 
-const MAX_BYTES: usize = 512 * 1024;
-const MAX_PROFILES: usize = 128;
+pub(in crate::workbench) const MAX_BYTES: usize = 512 * 1024;
+pub(in crate::workbench) const MAX_PROFILES: usize = 128;
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(in crate::workbench) struct Profile {
-    pub(super) name: String,
-    pub(super) group: String,
-    pub(super) favorite: bool,
-    pub(super) endpoint: Endpoint,
+    pub(in crate::workbench) name: String,
+    pub(in crate::workbench) group: String,
+    pub(in crate::workbench) favorite: bool,
+    pub(in crate::workbench) endpoint: Endpoint,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(tag = "engine", rename_all = "snake_case", deny_unknown_fields)]
-pub(super) enum Endpoint {
+pub(in crate::workbench) enum Endpoint {
     Sqlite {
         path: PathBuf,
         read_only: bool,
@@ -36,7 +36,7 @@ pub(super) enum Endpoint {
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct JumpHost {
+pub(in crate::workbench) struct JumpHost {
     pub host: String,
     pub port: u16,
     pub username: String,
@@ -59,7 +59,7 @@ pub(super) fn validate_endpoint(config: &ConnectionConfig) -> Outcome<()> {
     Ok(())
 }
 
-fn validate(items: &[Profile]) -> Outcome<()> {
+pub(in crate::workbench) fn validate(items: &[Profile]) -> Outcome<()> {
     if items.len() > MAX_PROFILES {
         return Err("最多保存 128 个连接".into());
     }
@@ -83,7 +83,8 @@ fn validate(items: &[Profile]) -> Outcome<()> {
                     && (jump.port == 0
                         || !valid_text(&jump.host, 253)
                         || jump.host.contains(['/', '\\', '@'])
-                        || !valid_text(&jump.username, 255))
+                        || !valid_text(&jump.username, 255)
+                        || jump.username.contains("://"))
                 {
                     return Err("无效的 SSH 连接信息".into());
                 }
@@ -122,14 +123,7 @@ fn load(path: &Path) -> Outcome<Vec<Profile>> {
 fn update(path: &Path, expected: Option<&Profile>, replacement: Option<Profile>) -> Outcome<()> {
     let dir = path.parent().ok_or("无效的配置目录")?;
     fs::create_dir_all(dir).map_err(|_| "无法创建配置目录")?;
-    let lock = File::options()
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(path.with_extension("lock"))
-        .map_err(|_| "无法锁定配置文件")?;
-    lock.try_lock()
-        .map_err(|_| "其他窗口正在修改连接配置，请稍后重试")?;
+    let _lock = config_lock(path).map_err(|_| "其他窗口正在修改连接配置，请稍后重试")?;
     let mut items = load(path)?;
     if let Some(previous) = expected {
         let stale = "配置已变更，请重新打开连接列表";

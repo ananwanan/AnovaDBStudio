@@ -5,7 +5,14 @@ edition = "2024"
 publish = false
 description = "Native AnovaDBStudio workbench"
 
+[features]
+signed-updater = ["dep:base64", "dep:minisign-verify", "dep:reqwest", "dep:semver"]
+
 [dependencies]
+base64 = { version = "0.22", optional = true }
+minisign-verify = { version = "0.3", optional = true }
+reqwest = { version = "0.13", optional = true, default-features = false, features = ["native-tls", "stream"] }
+semver = { version = "1", optional = true }
 anyhow = "1"
 lsp-types = "0.97"
 anovadbstudio-core = { path = "../anovadbstudio-core" }
@@ -22,7 +29,8 @@ gpui-component-assets = "0.5.1"
 rust-embed = { version = "8", features = ["debug-embed"] }
 tree-sitter-sequel = "0.3"
 sqlformat = "0.5"
-rfd = "0.17.2"
+# Match tauri-plugin-dialog: Cargo unifies rfd features in workspace builds.
+rfd = { version = "0.17.2", default-features = false, features = ["gtk3"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 zeroize = "1"
@@ -35,6 +43,10 @@ sha2 = "0.10.9"
 
 [dev-dependencies]
 rusqlite = { version = "0.41.1", features = ["bundled"] }
+
+[target.'cfg(target_os = "macos")'.dependencies.gpui]
+version = "0.2.2"
+features = ["runtime_shaders"]
 
 [target.'cfg(target_os = "linux")'.dependencies]
 keyring = { version = "3.6.3", features = ["async-secret-service", "async-io", "crypto-rust"] }

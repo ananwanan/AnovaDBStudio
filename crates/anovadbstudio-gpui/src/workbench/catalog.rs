@@ -329,8 +329,9 @@ impl Workbench {
 
     pub(super) fn about(&mut self, win: &mut Window, cx: &mut Context<Self>) {
         let mut text = format!(
-            "AnovaDBStudio {} · Rust / GPUI\n\nCtrl+P   快速打开命令、片段与对象\nCtrl+N / Ctrl+W   新建 / 关闭查询\nCtrl+Tab   切换页签\n{}   执行选区或整页\nCtrl+O / Ctrl+S   打开 / 另存 SQL\nCtrl+F   编辑器查找\nCtrl+L   搜索对象\nF2   查看或编辑单元格\nF5   刷新对象\nF6   最大化或还原结果\nShift+方向键   扩展选区\nCtrl+V / Ctrl+Shift+V   粘贴新行 / 填入选区\nCtrl+S   在网格中审阅提交\nEsc   取消对话框或请求停止查询\n\n内置驱动\n",
+            "AnovaDBStudio {} · Rust / GPUI\n\n{}   快速打开命令、片段与对象\nCtrl+N / Ctrl+W   新建 / 关闭查询\nCtrl+Tab   切换页签\n{}   执行选区或整页\nCtrl+O / Ctrl+S   打开 / 另存 SQL\nCtrl+F   编辑器查找\nCtrl+L   搜索对象\nF2   查看或编辑单元格\nF5   刷新对象\nF6   最大化或还原结果\nShift+方向键   扩展选区\nCtrl+V / Ctrl+Shift+V   粘贴新行 / 填入选区\nCtrl+S   在网格中审阅提交\nEsc   取消对话框或请求停止查询\n\n内置驱动\n",
             env!("CARGO_PKG_VERSION"),
+            self.prefs.command_shortcut(),
             self.run_shortcut()
         );
         if let Ok(registry) = anovadbstudio_extensions::builtin_drivers(env!("CARGO_PKG_VERSION")) {

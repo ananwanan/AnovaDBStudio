@@ -438,6 +438,9 @@ impl Workbench {
                     sets: vec![ResultSet::new(label, grid)],
                     ..Default::default()
                 };
+                if this.prefs.reveal(dock::Pane::Results) {
+                    this.focus.focus(win);
+                }
                 this.sync_table(win, cx);
             },
             win,

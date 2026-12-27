@@ -110,6 +110,12 @@ impl Workbench {
             command("按编号恢复 SQL", "", "restore", Self::history);
             command("保存 SQL 片段", "", "snippet favorite", Self::new_snippet);
             command("切换分栏方向", "", "layout split", Self::toggle_split);
+            command(
+                "重置停靠布局",
+                "Ctrl+Shift+0",
+                "reset dock layout",
+                Self::reset_layout,
+            );
             command("最大化或还原结果区", "F6", "maximize", Self::toggle_results);
             command("结构设计与工具", "", "schema tools", Self::tools);
             command("关系图与结构比较", "", "er diagram compare", Self::analyze);
@@ -138,6 +144,18 @@ impl Workbench {
         command("SQL 片段", "", "snippet", Self::snippets);
         command("打开示例库", "", "demo", Self::demo);
         command("工作台偏好", "", "settings", Self::settings);
+        command(
+            "检查签名更新",
+            "",
+            "signed update upgrade",
+            Self::check_update,
+        );
+        command(
+            "导入原版配置",
+            "",
+            "migrate import webview tauri",
+            Self::import_legacy,
+        );
         command("关于与快捷键", "", "about shortcuts", Self::about);
 
         if self.active().is_some() {
@@ -262,6 +280,7 @@ impl Palette {
                             return;
                         }
                         ws.switch_tab(ix);
+                        w.prefs.reveal(dock::Pane::Sql);
                     }
                     w.current = s;
                     w.activate(win, cx);

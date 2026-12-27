@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::io::{Read, Write};
 use time::OffsetDateTime;
 
-const MAX_BYTES: usize = 256 * 1024;
+pub(super) const MAX_BYTES: usize = 256 * 1024;
 
 pub(super) fn read_bounded(path: &Path) -> std::io::Result<Vec<u8>> {
     let mut bytes = Vec::new();
@@ -41,7 +41,7 @@ impl Library {
             .map(|p| p.with_file_name("native-snippets.json"))
             .ok_or_else(|| "无法定位片段存储".into())
     }
-    fn validate(items: &[Snippet]) -> Outcome<()> {
+    pub(super) fn validate(items: &[Snippet]) -> Outcome<()> {
         if items.len() > 100 {
             return Err("最多保存 100 个片段".into());
         }
@@ -81,6 +81,9 @@ impl Library {
     }
     fn replace(&mut self, path: &Path, items: Vec<Snippet>) -> Outcome<()> {
         Self::validate(&items)?;
+        let dir = path.parent().ok_or("无效的片段目录")?;
+        std::fs::create_dir_all(dir).map_err(|_| "无法创建片段目录")?;
+        let _lock = config_lock(path).map_err(|_| "无法锁定片段文件")?;
         if self.unreadable || Self::read(path)? != self.items {
             return Err("片段文件损坏或已被其他窗口修改，请重新加载".into());
         }
@@ -89,10 +92,6 @@ impl Library {
             return Err("片段文件超过 256 KiB".into());
         }
         let write = || -> std::io::Result<()> {
-            let dir = path
-                .parent()
-                .ok_or_else(|| std::io::Error::other("Invalid path"))?;
-            std::fs::create_dir_all(dir)?;
             let mut file = tempfile::NamedTempFile::new_in(dir)?;
             file.write_all(&bytes)?;
             file.as_file().sync_all()?;
@@ -105,7 +104,7 @@ impl Library {
     }
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Summary {
     time: i64,
@@ -334,7 +333,23 @@ impl Workbench {
         };
         match page {
             Page::Activity => {
-                body = body.child(section("当前连接"));
+                body = body
+                    .child(
+                        row()
+                            .child(label(format!(
+                                "AnovaDBStudio · GPUI {}",
+                                env!("CARGO_PKG_VERSION")
+                            )))
+                            .child(
+                                button(cx, "activity-import", "导入原版配置", Self::import_legacy)
+                                    .outline(),
+                            )
+                            .child(
+                                button(cx, "activity-update", "检查签名更新", Self::check_update)
+                                    .outline(),
+                            ),
+                    )
+                    .child(section("当前连接"));
                 if self.sessions.is_empty() {
                     body = body.child("暂无打开的连接");
                 }
@@ -478,7 +493,7 @@ impl Workbench {
                             "重新加载",
                             |this, _, _| this.library = Library::load(),
                         ))
-                        .child(hint("只保存主动添加的内容 · 按 Ctrl+P 搜索名称".into())),
+                        .child(hint("只保存主动添加的内容 · 可在命令面板搜索名称".into())),
                 );
                 if self.library.unreadable {
                     body = body.child("片段文件读取失败，已阻止覆盖。");

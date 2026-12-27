@@ -99,6 +99,7 @@ impl Workbench {
             return;
         }
         self.maximize = false;
+        self.prefs.reveal(dock::Pane::Sql);
         ws.switch_tab(ix);
         ws.editor()
             .input

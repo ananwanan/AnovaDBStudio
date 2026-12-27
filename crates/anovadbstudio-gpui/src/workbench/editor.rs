@@ -236,6 +236,7 @@ impl Workbench {
         }
         ws.serial += 1;
         self.maximize = false;
+        self.prefs.reveal(dock::Pane::Sql);
         let editor = Editor::new(
             title.unwrap_or_else(|| format!("查询 {}", ws.serial)),
             sql,
