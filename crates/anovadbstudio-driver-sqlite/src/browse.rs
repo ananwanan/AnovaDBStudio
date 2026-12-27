@@ -129,7 +129,7 @@ pub struct Sort {
     pub descending: bool,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Filter {
     pub column: String,
@@ -137,7 +137,7 @@ pub struct Filter {
     pub value: Option<FilterValue>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum FilterOperator {
     Eq,
@@ -152,7 +152,7 @@ pub enum FilterOperator {
     IsNotNull,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(tag = "type", content = "value", rename_all = "camelCase")]
 pub enum FilterValue {
     Text(String),

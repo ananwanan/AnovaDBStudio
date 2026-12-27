@@ -8,30 +8,35 @@ use serde::{
 };
 use serde_json::value::RawValue;
 
-pub(crate) const MAX_IMPORT_BYTES: usize = 1024 * 1024;
-pub(crate) const MAX_IMPORT_ROWS: usize = 64;
+pub const MAX_IMPORT_BYTES: usize = 1024 * 1024;
+pub const MAX_IMPORT_ROWS: usize = 64;
 const MAX_COLUMNS: usize = 256;
 
-pub(crate) type Row = BTreeMap<String, DatabaseValue>;
+pub type Row = BTreeMap<String, DatabaseValue>;
 
-struct NamedRow(BTreeMap<String, Box<RawValue>>);
+struct NamedRow<const FILE: bool>(BTreeMap<String, Box<RawValue>>);
 
-impl<'de> Deserialize<'de> for NamedRow {
+impl<'de, const FILE: bool> Deserialize<'de> for NamedRow<FILE> {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        struct NamedVisitor;
+        struct NamedVisitor<const FILE: bool>;
 
-        impl<'de> Visitor<'de> for NamedVisitor {
-            type Value = NamedRow;
+        impl<'de, const FILE: bool> Visitor<'de> for NamedVisitor<FILE> {
+            type Value = NamedRow<FILE>;
 
             fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                 formatter.write_str("a non-empty JSON object with unique named fields")
             }
 
-            fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<NamedRow, M::Error> {
+            fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Self::Value, M::Error> {
                 let mut fields = BTreeMap::new();
                 while let Some((name, value)) = map.next_entry::<String, Box<RawValue>>()? {
-                    if fields.len() == MAX_COLUMNS || !valid_column(&name) {
+                    // Remote JSONL is capped at 256 fields. A single grid
+                    // insert is checked against the actual table's columns.
+                    if FILE && (fields.len() == MAX_COLUMNS || !valid_column(&name)) {
                         return Err(de::Error::custom("invalid field name or too many fields"));
+                    }
+                    if fields.len() == 2048 {
+                        return Err(de::Error::custom("too many grid fields"));
                     }
                     if fields.insert(name, value).is_some() {
                         return Err(de::Error::custom("duplicate field name"));
@@ -44,15 +49,27 @@ impl<'de> Deserialize<'de> for NamedRow {
             }
         }
 
-        deserializer.deserialize_map(NamedVisitor)
+        deserializer.deserialize_map(NamedVisitor::<FILE>)
     }
 }
 
-pub(crate) fn valid_column(name: &str) -> bool {
+pub fn valid_column(name: &str) -> bool {
     !name.is_empty() && name.len() <= 1024 && !name.contains('\0')
 }
 
-pub(crate) fn parse(source: impl Read, dialect: Dialect) -> Result<Vec<Row>, DatabaseError> {
+/// Decode one named object without rounding numbers or accepting duplicate
+/// fields. The native row editor accepts multi-line JSON and must validate
+/// field names against the selected table before staging the insert.
+pub fn parse_fields(json: &str) -> Result<BTreeMap<String, Box<RawValue>>, DatabaseError> {
+    if json.len() > MAX_IMPORT_BYTES {
+        return Err(DatabaseError::limit("JSON record exceeds 1 MiB"));
+    }
+    serde_json::from_str::<NamedRow<false>>(json)
+        .map(|row| row.0)
+        .map_err(|_| DatabaseError::invalid("Expected 1–2048 unique fields"))
+}
+
+pub fn parse(source: impl Read, dialect: Dialect) -> Result<Vec<Row>, DatabaseError> {
     let mut input = Vec::new();
     source
         .take((MAX_IMPORT_BYTES + 1) as u64)
@@ -79,7 +96,7 @@ pub(crate) fn parse(source: impl Read, dialect: Dialect) -> Result<Vec<Row>, Dat
             ));
         }
         let line_number = index + 1;
-        let NamedRow(fields) = serde_json::from_str(line).map_err(|_| {
+        let NamedRow(fields) = serde_json::from_str::<NamedRow<true>>(line).map_err(|_| {
             DatabaseError::invalid(format!(
                 "JSON Lines line {line_number} is not a valid named record"
             ))
@@ -160,7 +177,7 @@ fn valid_decimal(value: &str) -> bool {
             .all(|byte| byte.is_ascii_digit())
 }
 
-pub(crate) fn check_batch(rows: &[Row], expected_definition: &str) -> Result<(), DatabaseError> {
+pub fn check_batch(rows: &[Row], expected_definition: &str) -> Result<(), DatabaseError> {
     let estimated_bytes = rows.iter().flat_map(|row| row.iter()).fold(
         expected_definition.len(),
         |size, (name, value)| {
@@ -191,6 +208,24 @@ mod tests {
     use std::io::Cursor;
 
     use super::*;
+
+    #[test]
+    fn preserves_multiline_insert_values_and_rejects_duplicate_names() {
+        let fields =
+            parse_fields("{\n \"id\": 18446744073709551615,\n \"value\": null\n}").unwrap();
+        assert_eq!(fields["id"].get(), "18446744073709551615");
+        assert_eq!(fields["value"].get(), "null");
+        assert!(parse_fields(r#"{"id":1,"\u0069d":2}"#).is_err());
+        assert!(parse_fields(r#"{}"#).is_err());
+        let wide = serde_json::to_string(
+            &(0..=MAX_COLUMNS)
+                .map(|index| (format!("c{index}"), 1))
+                .collect::<BTreeMap<_, _>>(),
+        )
+        .unwrap();
+        assert_eq!(parse_fields(&wide).unwrap().len(), MAX_COLUMNS + 1);
+        assert!(parse(wide.as_bytes(), Dialect::MySql).is_err());
+    }
 
     #[test]
     fn preserves_signed_and_unsigned_integers_without_float_conversion() {

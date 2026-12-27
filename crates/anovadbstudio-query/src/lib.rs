@@ -1,6 +1,7 @@
 //! Disk-backed, position-preserving result storage for remote database statements.
 
 mod export;
+pub mod import;
 pub mod worker;
 
 pub use export::ExportFormat;
