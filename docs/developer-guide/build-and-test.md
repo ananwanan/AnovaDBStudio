@@ -10,10 +10,12 @@ cargo test --locked -p anovadbstudio-gpui
 cargo build --locked --release -p anovadbstudio-gpui
 ```
 
-Windows 交互式桌面上可独立运行隐藏窗口检查。它用临时数据库和 GPUI 窗口内的按键分发验证关键工作流。测试不对系统桌面发送按键，不读取真实工作台偏好和片段。完整命令和构建参数见[GPUI 验收](../acceptance/GPUI.md)。
+Windows 交互式桌面或 Linux X11 会话上可独立运行窗口检查。Linux 使用与原版一致的 GTK 3 文件对话框，需安装 libgtk-3-dev。无头环境可按 CI 使用 Xvfb 和 Mesa Vulkan。macOS 通过 GPUI 的 runtime_shaders 在运行时编译 Metal 着色器。测试用临时数据库和 GPUI 窗口内的按键分发验证工作流，不读取真实工作台偏好和片段。完整命令和构建参数见[GPUI 验收](../acceptance/GPUI.md)。
 
 ```sh
 cargo test --locked -p anovadbstudio-gpui --lib native_window_smoke -- --ignored --test-threads=1 --nocapture
+cargo test --locked -p anovadbstudio-gpui --features signed-updater
+node scripts/release/test-gpui-update.mjs
 ```
 
 ## 原有工作台与全仓检查
@@ -51,6 +53,8 @@ for fixture in mysql:13306 mariadb:13307; do
 done
 docker compose -f tests/integration/compose.yaml down -v
 ```
+
+运行 GPUI 适配层测试时，先启动同一组隔离容器并导出上面对应引擎的主机、端口、库、用户和密码环境变量。将 `ANOVADBSTUDIO_GPUI_FIXTURE` 分别设为 `postgres`、`mysql`、`mariadb`，每次运行 `cargo test --locked -p anovadbstudio-gpui --lib remote::live:: -- --ignored`，完成后再移除容器。每次应实际执行一项。测试会在指定临时库建表、写入并删除测试表。完整流程见[数据库工作流](../../.github/workflows/database-integration.yml)。
 
 MySQL/MariaDB 网格编辑仅接受可验证的直接 `TRIGGER` 授权（全局、完全转义的数据库名或具体表），不推断重叠的通配符授权或角色继承权限。MySQL 启用 `partial_revokes` 时保守要求直接表级授权。仍禁止编辑存在触发器的表。测试保留含下划线的数据库名，覆盖镜像初始化的转义授权；MySQL 临时容器允许普通测试账号在启用 binary log 时创建触发器，不应将该参数照搬至生产服务器。
 

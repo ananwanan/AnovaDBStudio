@@ -1,6 +1,24 @@
 # GPUI 原生工作台验收记录
 
-本记录对应 `feat/gpui-workbench`，基线为 `2e2ec3b`。验证时间为 2026-12-27 至 2026-12-28，Windows x86_64 MSVC，稳定 Rust / Cargo 1.101.0，Node.js 24.22.0，pnpm 12.18.0。以下结果只代表本地开发构建。[使用指南](../user-guide/native-workbench.md) · [待验事项](../PENDING_VALIDATION.md)
+本记录对应 `feat/gpui-workbench`。2026-12-28 在 Windows x86_64 MSVC 使用稳定 Rust / Cargo 1.101.0、Node.js 24.22.0、pnpm 12.18.0。开发验证和发布验收分开记录。[使用指南](../user-guide/native-workbench.md) · [待验事项](../PENDING_VALIDATION.md)
+
+## 2026-12-28 增量验收
+
+以 `4ed8e75` 为改动基线。Windows 本地设置 `CARGO_PROFILE_DEV_DEBUG=0`，离线、6 个 Cargo 构建作业。
+
+| 范围 | 命令及实测结果 |
+| --- | --- |
+| 工作区 | `cargo fmt --all -- --check`、`cargo clippy --locked --workspace --all-targets --all-features -- -D warnings`、`cargo test --workspace --locked --features anovadbstudio-gpui/signed-updater`、`cargo build --locked -p anovadbstudio-gpui` 通过。GPUI 73 项通过，3 项按需单跑。 |
+| 停靠 | `cargo test --locked -p anovadbstudio-gpui --lib native_window_smoke -- --ignored --test-threads=1 --nocapture` 通过 0–44 场景。窗口内验证面板合并、拆分、浮动、布局往返、重置快捷键及结果保留。布局持久化只包含面板、顺序、比例和几何信息。 |
+| 迁移 | 原版导出、文件类型与大小、SSH 路由脱敏、原生预览和确认、重复项及并发写入保护使用[共用样例](../../tests/integration/gpui-migration.json)。目标文件逐个原子替换，写入失败尝试恢复。原始 Dockview 会话、草稿、凭据及历史正文不迁移。 |
+| 真实服务 | 在仅监听 Windows 回环地址的独立 PostgreSQL 17.7、MySQL 8.4.7、MariaDB 11.4.10 上，分别选择 `ANOVADBSTUDIO_GPUI_FIXTURE` 运行 [GPUI live](../../crates/anovadbstudio-gpui/src/remote/live.rs) 通过。核对 DDL 边界、目录、53 行 JSONL、NULL、BLOB、int64 上限、Unicode、重名列、分页、完整导出、跨连接拒绝、并发冲突整批回滚、手动事务和增删改。各服务仅使用临时库。 |
+| 驱动 | `cargo test --locked -p anovadbstudio-driver-pg --test live` 实际连接 6 项，Windows 未加载 PostgreSQL TLS 用例。MySQL 和 MariaDB 各运行 `cargo test --locked -p anovadbstudio-driver-mysql --test server --test trigger -- --ignored` 及 `--test tls -- --ignored` 共 9 项，覆盖临时 CA、主机名匹配与不匹配。 |
+| 签名更新 | `node scripts/release/test-gpui-update.mjs` 用一次性密钥签署测试数据，实际 GPUI 验签器验证通过。Rust 覆盖篡改、缺签、错误平台与版本、重定向限制、取消、旧文件备份和运行中测试程序副本替换。未使用发布密钥、未发布安装包。 |
+| 原版兼容 | `pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm build` 和 `node --test scripts/m05-security.test.mjs scripts/release/check-release.mjs` 通过。仍有 Vite 大文件和 Cargo 传递依赖未来兼容性提示。 |
+
+## 首版记录（截至 4ed8e75）
+
+以下表格及命令保留 2026-12-27 至 28 日初次接入时的结果，新增范围见上方记录。
 
 ## 实现与边界
 

@@ -8,7 +8,7 @@
 
 AnovaDBStudio 是面向 SQLite 3、PostgreSQL、MySQL 和 MariaDB 的桌面数据库管理工具。本分支提供 **Rust / GPUI 原生工作台**，同时保留已有的 Tauri 2 / React 桌面版。
 
-在仓库根目录运行 `cargo run --locked -p anovadbstudio-gpui`，选择「打开示例」即可体验临时商店数据库。原生版单独保存偏好、连接配置和片段，不会导入 WebView 中的布局和草稿。参见[原生工作台指南](docs/user-guide/native-workbench.md)和[验证范围与差异](docs/acceptance/GPUI.md)。
+在仓库根目录运行 `cargo run --locked -p anovadbstudio-gpui`，选择「打开示例」即可体验临时商店数据库。拖动对象、查询和结果面板可分栏、合并页签或在窗口内浮动。原版可按需导出 JSON，在 GPUI 预览后迁移。便携版支持构建时启用签名更新。参见[原生工作台指南](docs/user-guide/native-workbench.md)和[验证范围与差异](docs/acceptance/GPUI.md)。
 
 M0–M10 的实现已包含在 `dev` 和 `main`。当前构建版本为 `0.1.0`，稳定发布目标为 `v1.0.0`。跨平台安装、签名更新和部分数据库场景仍待验收。 [构建版本](package.json) · [开发进度](docs/DEVELOPMENT_PROGRESS.md) · [待验事项](docs/PENDING_VALIDATION.md)
 

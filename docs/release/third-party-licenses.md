@@ -17,6 +17,8 @@ AnovaDBStudio 自身的许可等待维护者决定。当前没有项目 LICENSE 
 | Monaco Editor、Dockview、AG Grid Community | SQL IDE、工作台和数据网格 | MIT |
 | Inter | UI 字体 | SIL OFL 1.1 |
 | reqwest | 签名更新的有界 HTTPS 传输 | Apache-2.0 或 MIT |
+| minisign-verify | GPUI 便携版更新验签 | MIT |
+| base64、semver | 解码签名和公钥、校验稳定版本 | MIT 或 Apache-2.0 |
 | Oxlint | 开发时前端静态检查 | MIT |
 | tokio-postgres、postgres-native-tls | PostgreSQL 驱动及系统 TLS | MIT 或 Apache-2.0 |
 | mysql_async、mysql_common | MySQL 和 MariaDB 驱动及协议类型 | MIT 或 Apache-2.0 |
