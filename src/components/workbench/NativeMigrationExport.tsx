@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/theme-provider";
 import { useWorkbenchText } from "@/i18n/workbench";
 import { nativeMigrationJson } from "@/lib/native-migration";
+import { savedNativeLayout } from "@/lib/native-layout";
 import { resolveTheme } from "@/lib/theme";
 import { saveWorkbenchFile } from "@/services/workbench-files";
 import { useRemoteConnections } from "@/stores/remote-workspace";
@@ -21,6 +22,8 @@ export function NativeMigrationExport() {
   const remote = useRemoteConnections();
   const count = connections.length + remote.filter(item => item.connected).length;
   const [settings, setSettings] = useState(true);
+  const [layoutAvailable] = useState(() => !!savedNativeLayout());
+  const [layout, setLayout] = useState(false);
   const [profiles, setProfiles] = useState(false);
   const [sql, setSql] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -38,6 +41,7 @@ export function NativeMigrationExport() {
         sqlite: profiles ? connections : [],
         remote: profiles ? remote : [],
         snippets: sql ? snippets : [],
+        includeLayout: layout,
       });
       if (await saveWorkbenchFile("migration", data)) setState("saved");
     } catch {
@@ -55,6 +59,10 @@ export function NativeMigrationExport() {
         <input type="checkbox" checked={settings} onChange={event => setSettings(event.target.checked)} />
         {text.settings}
       </label>
+      <label className="flex items-center gap-1" title={text.layoutNotice}>
+        <input type="checkbox" disabled={!layoutAvailable} checked={layout} onChange={event => setLayout(event.target.checked)} />
+        {text.migrationLayout}
+      </label>
       <label className="flex items-center gap-1">
         <input type="checkbox" disabled={!count} checked={profiles} onChange={event => setProfiles(event.target.checked)} />
         {text.openProfiles} ({count})
@@ -63,7 +71,7 @@ export function NativeMigrationExport() {
         <input type="checkbox" disabled={!snippets.length} checked={sql} onChange={event => setSql(event.target.checked)} />
         {text.migrationSnippets} ({snippets.length})
       </label>
-      <Button size="xs" variant="outline" disabled={saving || !(settings || profiles && count || sql && snippets.length)}
+      <Button size="xs" variant="outline" disabled={saving || !(settings || layout || profiles && count || sql && snippets.length)}
         onClick={() => void save()}>{text.exportMigration}</Button>
     </div>
     {state === "saved" && <p role="status">{text.migrationSaved}</p>}

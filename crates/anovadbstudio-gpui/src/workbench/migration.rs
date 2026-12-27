@@ -19,6 +19,7 @@ struct Package {
     format: String,
     version: u8,
     preferences: Option<Settings>,
+    layout: Option<dock::Layout>,
     profiles: Vec<Profile>,
     snippets: Vec<Snippet>,
 }
@@ -173,8 +174,8 @@ impl Plan {
                 package.snippets,
             )?;
         }
+        let mut changed = false;
         if let Some(settings) = package.preferences {
-            let (change, _): (_, Preferences) = Change::load(config, hub::MAX_BYTES)?;
             let old_fields = prefs.legacy_fields();
             let previous = prefs.describe();
             prefs.import_settings(settings)?;
@@ -189,9 +190,21 @@ impl Plan {
                 } else if prefs.history == 1 {
                     plan.details.push_str("仅会话模式会清除本机历史摘要。\n");
                 }
-                plan.changes.push(change.prepare(&prefs)?);
-                plan.prefs = Some(prefs);
+                changed = true;
             }
+        }
+        if let Some(layout) = package.layout
+            && let Some(description) = prefs.import_layout(layout)?
+        {
+            plan.details.push_str(&format!(
+                "\n将替换当前停靠布局并显示对象面板。\n{description}\n"
+            ));
+            changed = true;
+        }
+        if changed {
+            let (change, _): (_, Preferences) = Change::load(config, hub::MAX_BYTES)?;
+            plan.changes.push(change.prepare(&prefs)?);
+            plan.prefs = Some(prefs);
         }
         Ok(plan)
     }
@@ -383,7 +396,7 @@ impl Workbench {
                 }
                 this.confirm(
                     "导入原版配置",
-                    format!("请确认来源可信。只保存配置，不打开连接或运行 SQL。保留既有连接、片段及停靠布局，SSH 文件需重新选择。\n\n{}", plan.details),
+                    format!("请确认来源可信。只保存配置，不打开连接或运行 SQL。保留既有连接和片段，SSH 文件需重新选择。\n\n{}", plan.details),
                     "确认导入",
                     move |this, win, cx| {
                         this.task("导入原版配置", move || {
@@ -392,6 +405,9 @@ impl Workbench {
                             Ok((plan.prefs, library, plan.added_profiles, plan.added_snippets))
                         }, |this, (prefs, library, profiles, snippets), win, cx| {
                             if let Some(prefs) = prefs {
+                                if this.prefs.dock != prefs.dock || this.prefs.show_sidebar != prefs.show_sidebar {
+                                    this.maximize = false;
+                                }
                                 this.prefs = prefs;
                                 this.update_settings(this.prefs.history, this.prefs.run_key, this.prefs.language, cx);
                                 crate::apply_theme(this.prefs.dark, Some(win), cx);
@@ -418,6 +434,63 @@ mod tests {
 
     fn package() -> serde_json::Value {
         serde_json::from_str(EXPORTED).unwrap()
+    }
+
+    #[::core::prelude::v1::test]
+    fn imports_only_explicit_complete_layouts_and_previews_the_split() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("original.json");
+        let config = dir.path().join("native-workbench.json");
+        let layout: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../tests/integration/gpui-layout.json"
+        ))
+        .unwrap();
+        let mut data = package();
+        data["preferences"] = json!(null);
+        data["profiles"] = json!([]);
+        data["snippets"] = json!([]);
+        data["layout"] = layout.clone();
+        let preview = |data: &serde_json::Value, prefs: Preferences| {
+            fs::write(&source, encode(data).unwrap()).unwrap();
+            Plan::preview(&source, config.clone(), prefs)
+        };
+        let plan = preview(
+            &data,
+            Preferences {
+                show_sidebar: false,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(plan.details.contains("左 30%「对象」"));
+        assert!(plan.details.contains("查询（当前） / 结果"));
+        assert!(!config.exists());
+        plan.commit().unwrap();
+        let prefs: Preferences = serde_json::from_slice(&fs::read(&config).unwrap()).unwrap();
+        assert!(prefs.show_sidebar);
+        assert_eq!(prefs.dock, Some(serde_json::from_value(layout).unwrap()));
+        assert!(preview(&data, prefs.clone()).unwrap().changes.is_empty());
+        for (field, value) in [
+            ("/root/Split/ratio", json!(0)),
+            (
+                "/root/Split/children/1/Group/tabs",
+                json!(["Sql", "Explorer"]),
+            ),
+            ("/root/Split/children/0/Group/active", json!("Results")),
+            (
+                "/floating",
+                json!({"pane":"Sql","x":1,"y":2,"width":300,"height":210}),
+            ),
+        ] {
+            let mut invalid = data.clone();
+            *invalid["layout"].pointer_mut(field).unwrap() = value;
+            assert!(preview(&invalid, prefs.clone()).is_err());
+        }
+        let mut settings_only = package();
+        settings_only["profiles"] = json!([]);
+        settings_only["snippets"] = json!([]);
+        let plan = preview(&settings_only, prefs.clone()).unwrap();
+        assert_eq!(plan.prefs.unwrap().dock, prefs.dock);
     }
 
     #[::core::prelude::v1::test]

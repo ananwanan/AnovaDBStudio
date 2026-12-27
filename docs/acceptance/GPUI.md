@@ -10,7 +10,7 @@
 | --- | --- |
 | 工作区 | `cargo fmt --all -- --check`、`cargo clippy --locked --workspace --all-targets --all-features -- -D warnings`、`cargo test --workspace --locked --features anovadbstudio-gpui/signed-updater`、`cargo build --locked -p anovadbstudio-gpui` 通过。GPUI 73 项通过，3 项按需单跑。 |
 | 停靠 | `cargo test --locked -p anovadbstudio-gpui --lib native_window_smoke -- --ignored --test-threads=1 --nocapture` 通过 0–44 场景。窗口内验证面板合并、拆分、浮动、布局往返、重置快捷键及结果保留。布局持久化只包含面板、顺序、比例和几何信息。 |
-| 迁移 | 原版导出、文件类型与大小、SSH 路由脱敏、原生预览和确认、重复项及并发写入保护使用[共用样例](../../tests/integration/gpui-migration.json)。目标文件逐个原子替换，写入失败尝试恢复。原始 Dockview 会话、草稿、凭据及历史正文不迁移。 |
+| 迁移 | 原版导出、文件类型与大小、SSH 路由脱敏、原生预览和确认、重复项及并发写入保护使用[共用样例](../../tests/integration/gpui-migration.json)。可选[三面板布局](../../tests/integration/gpui-layout.json)验证分栏、页签和不完整布局拒绝。目标文件逐个原子替换，写入失败尝试恢复。原始 Dockview 会话、草稿、凭据及历史正文不迁移。 |
 | 真实服务 | 在仅监听 Windows 回环地址的独立 PostgreSQL 17.7、MySQL 8.4.7、MariaDB 11.4.10 上，分别选择 `ANOVADBSTUDIO_GPUI_FIXTURE` 运行 [GPUI live](../../crates/anovadbstudio-gpui/src/remote/live.rs) 通过。核对 DDL 边界、目录、53 行 JSONL、NULL、BLOB、int64 上限、Unicode、重名列、分页、完整导出、跨连接拒绝、并发冲突整批回滚、手动事务和增删改。各服务仅使用临时库。 |
 | 驱动 | `cargo test --locked -p anovadbstudio-driver-pg --test live` 实际连接 6 项，Windows 未加载 PostgreSQL TLS 用例。MySQL 和 MariaDB 各运行 `cargo test --locked -p anovadbstudio-driver-mysql --test server --test trigger -- --ignored` 及 `--test tls -- --ignored` 共 9 项，覆盖临时 CA、主机名匹配与不匹配。 |
 | 签名更新 | `node scripts/release/test-gpui-update.mjs` 用一次性密钥签署测试数据，实际 GPUI 验签器验证通过。Rust 覆盖篡改、缺签、错误平台与版本、重定向限制、取消、旧文件备份和运行中测试程序副本替换。未使用发布密钥、未发布安装包。 |

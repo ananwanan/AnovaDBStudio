@@ -5,6 +5,7 @@ import type { HistoryMode } from "@/stores/query-history";
 import type { SqlSnippet } from "@/stores/sql-snippets";
 import type { CommandShortcut, Language } from "@/stores/workbench-preferences";
 import type { ResolvedTheme } from "./theme";
+import { savedNativeLayout } from "./native-layout";
 
 interface ExportSelection {
   preferences: {
@@ -16,11 +17,14 @@ interface ExportSelection {
   sqlite: readonly SqliteConnectionInfo[];
   remote: readonly RemoteConnection[];
   snippets: readonly SqlSnippet[];
+  includeLayout?: boolean;
 }
 
 // Rebuild each record from an explicit allowlist. Storage entries may have extra
 // fields, and session IDs, credentials and file grants must never travel with them.
-export async function nativeMigrationJson({ preferences, sqlite, remote, snippets }: ExportSelection) {
+export async function nativeMigrationJson({ preferences, sqlite, remote, snippets, includeLayout }: ExportSelection) {
+  const layout = includeLayout ? savedNativeLayout() : undefined;
+  if (includeLayout && !layout) throw new Error("The saved layout is no longer available");
   const local = await Promise.all(sqlite.map(async ({ path, readOnly }) => ({
     name: path.split(/[/\\]/).pop() || "SQLite",
     ...await organizationForExport(path),
@@ -52,6 +56,7 @@ export async function nativeMigrationJson({ preferences, sqlite, remote, snippet
       commandShortcut: preferences.commandShortcut, history: preferences.history,
     },
     profiles: [...local, ...servers],
+    layout,
     snippets: snippets.map(({ name, sql, favorite }) => ({ name, sql, favorite })),
   });
 }

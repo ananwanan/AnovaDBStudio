@@ -88,6 +88,45 @@ pub(super) fn restore<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Option<
 }
 
 impl Node {
+    fn description(&self) -> String {
+        match self {
+            Self::Group { tabs, active } => tabs
+                .iter()
+                .map(|pane| {
+                    let title = match pane {
+                        Pane::Explorer => "对象",
+                        Pane::Sql => "查询",
+                        Pane::Results => "结果",
+                    };
+                    if tabs.len() > 1 && pane == active {
+                        format!("{title}（当前）")
+                    } else {
+                        title.to_owned()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(" / "),
+            Self::Split {
+                horizontal,
+                ratio,
+                children,
+            } => {
+                let (start, end) = if *horizontal {
+                    ("左", "右")
+                } else {
+                    ("上", "下")
+                };
+                let percent = (ratio * 100.).round() as usize;
+                format!(
+                    "{start} {percent}%「{}」，{end} {}%「{}」",
+                    children[0].description(),
+                    100 - percent,
+                    children[1].description()
+                )
+            }
+        }
+    }
+
     fn single(pane: Pane) -> Self {
         Self::Group {
             tabs: vec![pane],
@@ -249,6 +288,25 @@ impl Node {
 }
 
 impl Preferences {
+    // Import only the projected, complete three-pane tree. Never attempt to
+    // restore an external window or accept a partial/duplicated set of panes.
+    pub(super) fn import_layout(&mut self, mut layout: Layout) -> Outcome<Option<String>> {
+        if layout.floating.is_some() || !layout.root.valid() {
+            return Err("导出的工作区布局不完整或包含无效面板。".into());
+        }
+        if self.show_sidebar && self.dock.as_ref() == Some(&layout) {
+            return Ok(None);
+        }
+        self.split = layout
+            .root
+            .divider(Pane::Sql, Pane::Results)
+            .is_some_and(|(horizontal, _)| *horizontal);
+        self.show_sidebar = true;
+        let preview = layout.root.description();
+        self.dock = Some(layout);
+        Ok(Some(preview))
+    }
+
     pub(super) fn init_dock(&mut self, window: &Window) {
         if self.dock.is_some() {
             return;
