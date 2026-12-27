@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "src-tauri",
+    "crates/anovadbstudio-gpui",
     "crates/anovadbstudio-core",
     "crates/anovadbstudio-driver-mysql",
     "crates/anovadbstudio-driver-pg",
@@ -10,6 +11,7 @@ members = [
     "crates/anovadbstudio-extensions",
 ]
 resolver = "3"
+default-members = ["crates/*"]
 
 [profile.release]
 codegen-units = 1
