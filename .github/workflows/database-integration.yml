@@ -10,6 +10,17 @@ on:
 permissions:
   contents: read
 
+env:
+  ANOVADBSTUDIO_TEST_PG_HOST: 127.0.0.1
+  ANOVADBSTUDIO_TEST_PG_PORT: 15432
+  ANOVADBSTUDIO_TEST_PG_DATABASE: anovadbstudio_test
+  ANOVADBSTUDIO_TEST_PG_USER: anovadbstudio_test
+  ANOVADBSTUDIO_TEST_PG_PASSWORD: anovadbstudio_fixture_password
+  ANOVADBSTUDIO_MYSQL_HOST: 127.0.0.1
+  ANOVADBSTUDIO_MYSQL_DATABASE: anovadbstudio_test
+  ANOVADBSTUDIO_MYSQL_USERNAME: anovadbstudio_test
+  ANOVADBSTUDIO_MYSQL_PASSWORD: anovadbstudio_fixture_password
+
 jobs:
   integration:
     runs-on: ubuntu-24.04
@@ -27,16 +38,7 @@ jobs:
             port: 13307
             command: cargo test --locked -p anovadbstudio-driver-mysql --test server --test trigger -- --ignored
     env:
-      ANOVADBSTUDIO_TEST_PG_HOST: 127.0.0.1
-      ANOVADBSTUDIO_TEST_PG_PORT: 15432
-      ANOVADBSTUDIO_TEST_PG_DATABASE: anovadbstudio_test
-      ANOVADBSTUDIO_TEST_PG_USER: anovadbstudio_test
-      ANOVADBSTUDIO_TEST_PG_PASSWORD: anovadbstudio_fixture_password
-      ANOVADBSTUDIO_MYSQL_HOST: 127.0.0.1
       ANOVADBSTUDIO_MYSQL_PORT: ${{ matrix.port }}
-      ANOVADBSTUDIO_MYSQL_DATABASE: anovadbstudio_test
-      ANOVADBSTUDIO_MYSQL_USERNAME: anovadbstudio_test
-      ANOVADBSTUDIO_MYSQL_PASSWORD: anovadbstudio_fixture_password
       ANOVADBSTUDIO_MYSQL_EXPECT_DIALECT: ${{ matrix.database }}
     steps:
       - uses: actions/checkout@v4
@@ -50,6 +52,66 @@ jobs:
         run: docker compose -f tests/integration/compose.yaml up -d --wait --wait-timeout 120 ${{ matrix.database }}
       - name: Run database tests
         run: ${{ matrix.command }}
+      - name: Remove database volumes
+        if: always()
+        run: docker compose -f tests/integration/compose.yaml down -v
+
+  native:
+    name: GPUI remote adapter
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install GPUI build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libssl-dev libgtk-3-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev libxcb-xkb-dev libwayland-dev \
+            libfontconfig1-dev libfreetype-dev libx11-xcb-dev libxcb1-dev libxcb-xfixes0-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: gpui-live
+      - name: Build the native adapter tests once
+        run: cargo test --locked -p anovadbstudio-gpui --lib --no-run
+      - name: Start disposable databases
+        run: docker compose -f tests/integration/compose.yaml up -d --wait --wait-timeout 180
+      - name: PostgreSQL workbench workflow
+        env:
+          ANOVADBSTUDIO_GPUI_FIXTURE: postgres
+          ANOVADBSTUDIO_TEST_PG_TLS: "1"
+        run: |
+          # Trust this disposable server only in the test processes.
+          fixture=$(mktemp -d)
+          trap 'rm -f "$fixture/server.key" "$fixture/server.crt"' EXIT
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+            -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' \
+            -keyout "$fixture/server.key" -out "$fixture/server.crt"
+          pg=(docker compose -f tests/integration/compose.yaml exec -T --user postgres postgres)
+          "${pg[@]}" sh -ec 'umask 077; cat > "$PGDATA/server.key"' < "$fixture/server.key"
+          "${pg[@]}" sh -ec 'cat > "$PGDATA/server.crt"' < "$fixture/server.crt"
+          "${pg[@]}" psql -X -U "$ANOVADBSTUDIO_TEST_PG_USER" -d "$ANOVADBSTUDIO_TEST_PG_DATABASE" \
+            -v ON_ERROR_STOP=1 -c 'ALTER SYSTEM SET ssl = on' -c 'SELECT pg_reload_conf()'
+          cat /etc/ssl/certs/ca-certificates.crt >> "$fixture/server.crt"
+          export SSL_CERT_FILE="$fixture/server.crt"
+          cargo test --locked -p anovadbstudio-driver-pg --test live live_tls_verifies_original_hostname
+          cargo test --locked -p anovadbstudio-gpui --lib remote::live:: -- --ignored
+      - name: MySQL workbench workflow
+        env:
+          ANOVADBSTUDIO_GPUI_FIXTURE: mysql
+          ANOVADBSTUDIO_MYSQL_PORT: 13306
+        run: |
+          cargo test --locked -p anovadbstudio-gpui --lib remote::live:: -- --ignored
+      - name: MariaDB workbench workflow
+        env:
+          ANOVADBSTUDIO_GPUI_FIXTURE: mariadb
+          ANOVADBSTUDIO_MYSQL_PORT: 13307
+        run: |
+          cargo test --locked -p anovadbstudio-gpui --lib remote::live:: -- --ignored
       - name: Remove database volumes
         if: always()
         run: docker compose -f tests/integration/compose.yaml down -v

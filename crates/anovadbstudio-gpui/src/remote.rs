@@ -3,6 +3,8 @@
 mod catalog;
 mod connect;
 mod edits;
+#[cfg(test)]
+mod live;
 mod preview;
 #[cfg(test)]
 mod tests;
