@@ -155,7 +155,7 @@ export interface SchemaChangePlan {
     definitionAfter: string | null;
 }
 
-export type WorkbenchFileFormat = "sql" | "svg" | "png";
+export type WorkbenchFileFormat = "sql" | "svg" | "png" | "migration";
 
 export type SchemaMigrationProgress =
     | { stage: "backup" | "applying"; completed: number; total: number }

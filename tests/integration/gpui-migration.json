@@ -1,0 +1,39 @@
+{
+  "format": "anovadbstudio-webview",
+  "version": 1,
+  "preferences": {
+    "theme": "light",
+    "language": "en",
+    "commandShortcut": "k",
+    "history": "disabled"
+  },
+  "profiles": [
+    {
+      "name": "reports @ db.internal",
+      "group": "",
+      "favorite": false,
+      "endpoint": {
+        "engine": "remote",
+        "dialect": "postgresql",
+        "config": {
+          "host": "db.internal",
+          "port": 5432,
+          "database": "reports",
+          "username": "reader",
+          "tls": true,
+          "connectTimeoutMs": 10000
+        },
+        "ssh": {
+          "host": "jump.internal",
+          "port": 22,
+          "username": "developer",
+          "private_key": true,
+          "custom_hosts": true
+        }
+      }
+    }
+  ],
+  "snippets": [
+    { "name": "示例", "sql": "SELECT 1", "favorite": true }
+  ]
+}

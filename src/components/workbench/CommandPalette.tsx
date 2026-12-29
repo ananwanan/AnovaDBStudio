@@ -10,6 +10,7 @@ import { useRemoteConnections } from "@/stores/remote-workspace";
 import { openWorkbenchPanel, type WorkbenchPanelId } from "@/lib/workbench-panels";
 import { refreshSqliteSchema, selectSqliteConnection, useSqliteWorkspace } from "@/stores/sqlite-workspace";
 import { setWorkbenchPreferences, useWorkbenchPreferences } from "@/stores/workbench-preferences";
+import { NativeMigrationExport } from "./NativeMigrationExport";
 
 interface Props {
   api: DockApi;
@@ -167,6 +168,7 @@ export function CommandPalette({ api, onClose, onNewConnection, onNewQuery }: Pr
           <option value="shift-p">Ctrl/Cmd+Shift+P</option><option value="k">Ctrl/Cmd+K</option><option value="disabled">{text.disabled}</option>
         </select>
       </label>
+      <NativeMigrationExport />
     </div>}
     {remoteConnections.some(connection => connection.connected) && <div className="flex flex-wrap items-center gap-2 py-2 text-xs">
       <label className="flex items-center gap-1">{text.remoteCatalog}

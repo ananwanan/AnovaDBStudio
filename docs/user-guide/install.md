@@ -1,5 +1,7 @@
 # 安装、升级与恢复
 
+本页的安装包和「关于」更新入口适用于原版 Tauri。使用独立的 `anovadbstudio-gpui` 时，请参阅[配置迁移、签名更新和程序备份恢复](native-workbench.md)。两个版本共用系统凭据键，分别保存布局和连接配置。
+
 发布工程的工件可在维护者授权发布后从 GitHub Releases 下载。Actions 里的构建工件用于测试，应按运行记录核对签名和状态。先确认系统和处理器架构，再从同一 Release 的 `SHA256SUMS.txt` 或验证工件中的 `SHA256SUMS-*.txt` 核对校验值。 [AnovaDBStudio Releases](https://github.com/ananwanan/AnovaDBStudio/releases)
 
 | 系统 | 安装方式 |

@@ -1,0 +1,9 @@
+[package]
+name = "xattr"
+version = "0.2.3"
+edition = "2024"
+publish = false
+description = "Bridge zed-async-tar to the workspace's current Unix xattr implementation"
+
+[target.'cfg(unix)'.dependencies]
+xattr-current = { package = "xattr", version = "1.7" }

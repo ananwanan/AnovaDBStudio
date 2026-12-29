@@ -5,7 +5,7 @@ mod diagnostics;
 mod driver_registry;
 pub mod error;
 mod remote_connections;
-mod remote_import;
+use anovadbstudio_query::import as remote_import;
 mod ssh_connections;
 
 use std::sync::Arc;

@@ -28,6 +28,11 @@ async function storageId(path: string): Promise<string> {
   return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+export async function organizationForExport(path: string): Promise<Organization> {
+  const { group, favorite } = entries[await storageId(path)] ?? EMPTY;
+  return { group, favorite };
+}
+
 export async function organizeConnection(path: string, change: Partial<Organization>) {
   const id = await storageId(path);
   const next = { ...(entries[id] ?? EMPTY), ...change };

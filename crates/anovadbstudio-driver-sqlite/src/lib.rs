@@ -8,6 +8,8 @@ use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
+/// Version of the SQLite library actually linked by the driver.
+pub use rusqlite::version as sqlite_version;
 use rusqlite::{Connection, OpenFlags};
 
 pub mod browse;

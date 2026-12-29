@@ -1,0 +1,13 @@
+{
+  "root": {
+    "Split": {
+      "horizontal": true,
+      "ratio": 0.3,
+      "children": [
+        { "Group": { "tabs": ["Explorer"], "active": "Explorer" } },
+        { "Group": { "tabs": ["Sql", "Results"], "active": "Sql" } }
+      ]
+    }
+  },
+  "floating": null
+}

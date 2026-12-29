@@ -1,0 +1,60 @@
+[package]
+name = "anovadbstudio-gpui"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Native AnovaDBStudio workbench"
+
+[features]
+signed-updater = ["dep:base64", "dep:minisign-verify", "dep:reqwest", "dep:semver"]
+
+[dependencies]
+base64 = { version = "0.22", optional = true }
+minisign-verify = { version = "0.3", optional = true }
+reqwest = { version = "0.13", optional = true, default-features = false, features = ["native-tls", "stream"] }
+semver = { version = "1", optional = true }
+anyhow = "1"
+lsp-types = "0.97"
+anovadbstudio-core = { path = "../anovadbstudio-core" }
+anovadbstudio-query = { path = "../anovadbstudio-query" }
+anovadbstudio-driver-sqlite = { path = "../anovadbstudio-driver-sqlite" }
+anovadbstudio-driver-pg = { path = "../anovadbstudio-driver-pg" }
+anovadbstudio-driver-mysql = { path = "../anovadbstudio-driver-mysql" }
+anovadbstudio-ssh = { path = "../anovadbstudio-ssh" }
+anovadbstudio-extensions = { path = "../anovadbstudio-extensions" }
+gpui = "0.2.2"
+gpui-component = "0.5.1"
+gpui-component-assets = "0.5.1"
+# Keep the component icons inside portable debug executables too.
+rust-embed = { version = "8", features = ["debug-embed"] }
+tree-sitter-sequel = "0.3"
+sqlformat = "0.5"
+# Match tauri-plugin-dialog: Cargo unifies rfd features in workspace builds.
+rfd = { version = "0.17.2", default-features = false, features = ["gtk3"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+zeroize = "1"
+tokio = { version = "1", features = ["rt-multi-thread"] }
+tempfile = "3"
+directories = "6"
+time = "0.3"
+resvg = { version = "0.45.1", default-features = false, features = ["text", "system-fonts"] }
+sha2 = "0.10.9"
+
+[dev-dependencies]
+rusqlite = { version = "0.41.1", features = ["bundled"] }
+
+[target.'cfg(target_os = "macos")'.dependencies.gpui]
+version = "0.2.2"
+features = ["runtime_shaders"]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3.6.3", features = ["async-secret-service", "async-io", "crypto-rust"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6.3", features = ["apple-native"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3.6.3", features = ["windows-native"] }
+[target.'cfg(windows)'.build-dependencies]
+tauri-winres = "0.3.7"

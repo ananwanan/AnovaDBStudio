@@ -1,5 +1,8 @@
 //! Registry for drivers linked into AnovaDBStudio.
 
+mod builtin;
+pub use builtin::builtin_drivers;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 

@@ -31,6 +31,17 @@ macOS 的 DMG 内为 `.app`。如需本地准备通用包，先安装 Apple Sili
 
 准备 Release 时，从 `anovadbstudio-packages-*` 工件中提取安装包和对应 `.sig` 文件，从 `anovadbstudio-release-manifest` 工件中提取 `latest.json`、`SHA256SUMS.txt`，置于同一目录。运行 `sha256sum --check SHA256SUMS.txt` 或等价系统命令，然后使用清单里的原文件名上传。各平台的 `SHA256SUMS-*.txt` 用于 Actions 工件核对。AppImage、MSI、NSIS 和 Mac app 采用各自更新包。deb、rpm 通过原包渠道升级。
 
+## GPUI 便携版更新
+
+原有安装包工作流仅处理 Tauri。独立 GPUI 更新使用同一受保护的签名环境和构建变量。准备前在目标架构上执行现有 `node scripts/release/preflight.mjs`，要求稳定标签已指向经审核的 main 提交，且 package.json、两个桌面 Cargo.toml 的版本一致。禁止上传日常开发构建和一次性测试密钥生成的文件。
+
+1. 在受保护环境配置公开的 `ANANDB_UPDATE_PUBLIC_KEY` 和 `ANANDB_UPDATE_URL`，后者为标准 443 端口 HTTPS 清单地址，不含用户信息、查询参数或片段。运行 `pnpm install --frozen-lockfile` 和 `cargo build --release --locked -p anovadbstudio-gpui --features signed-updater`。不启用该特性或缺少有效配置时不联网。
+2. 在目标系统上完成平台代码签名和验证，按平台要求做公证。保留独立程序原名。只给 `node scripts/release/gpui-update.mjs` 这一步提供更新私钥及口令。脚本检查程序报告的版本、平台、更新配置，复制到新的 `release-artifacts/gpui`，再用 Tauri CLI 对最终字节签名。禁止在签名后更改程序。
+3. 移除私钥环境变量，保留构建时的公开配置。将 `GPUI_DISTRIBUTION` 设为上述工件目录的绝对路径，运行 `cargo test --locked -p anovadbstudio-gpui --features signed-updater --lib verify_signed_distribution -- --ignored`。核对实际执行一项、版本、目标和签名均通过。手动升级和恢复验收通过后，才能把程序、.sig 及独立 JSON 清单加入同一版本的发布目录。不要放入 Tauri 安装包聚合输入。
+4. 例如 Windows x64 读取 `latest.json` 同目录的 `gpui-windows-x86_64.json` 和 `anovadbstudio-gpui-版本号-windows-x86_64.exe`。平台名为 windows、linux 或 macos，架构为 x86_64 或 aarch64。清单最多 16 KiB，包含 version、size 和 signature，文件名及版本须与签名中的可信注释一致。单包最多 128 MiB，下载仅允许同主机 HTTPS 或 GitHub 指定发布资产主机。首次安装时将文件改名为标准便携程序名，Unix 需设为可执行。恢复操作见[原生指南](../user-guide/native-workbench.md)。
+
+日常开发可用 `node scripts/release/test-gpui-update.mjs` 在临时目录生成一次性密钥，签署无执行能力的测试数据，由原生代码验证，结束后清理。该测试不需要发布私钥、不执行下载的程序，也不代替平台签名验收。
+
 ## 发布前各项验证
 
 1. 完成 [待集中验证](../PENDING_VALIDATION.md) 中的桌面、数据库和恢复用例，记录实际 OS、CPU、服务版本和运行结果。
