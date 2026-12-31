@@ -378,13 +378,18 @@ impl Workbench {
         if !self.ready() {
             return;
         }
-        let Some(path) = rfd::FileDialog::new()
-            .set_title("选择原版「命令 → 偏好设置」导出的配置")
-            .add_filter("JSON · 1 MiB", &["json"])
-            .pick_file()
-        else {
-            return;
-        };
+        self.pick_file(
+            rfd::AsyncFileDialog::new()
+                .set_title("选择原版「命令 → 偏好设置」导出的配置")
+                .add_filter("JSON · 1 MiB", &["json"]),
+            false,
+            |this, path, win, cx| this.preview_legacy_file(path, win, cx),
+            win,
+            cx,
+        );
+    }
+
+    fn preview_legacy_file(&mut self, path: PathBuf, win: &mut Window, cx: &mut Context<Self>) {
         let prefs = self.prefs.clone();
         self.task(
             "预览原版配置",

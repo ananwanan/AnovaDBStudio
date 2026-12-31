@@ -2,6 +2,8 @@
 
 ## GPUI 原生版
 
+Windows x64 预览批次的系统文件对话框崩溃修复、实际桌面操作和最终 ZIP 验收单独记录在 [Windows GPUI Preview 1](acceptance/WINDOWS-GPUI-PREVIEW.md)。该局部验收不关闭下列跨平台与稳定发布事项。
+
 [原生工作台验收](acceptance/GPUI.md)覆盖隐藏窗口、临时 SQLite、真实回环服务、配置迁移和测试签名。以下项目仍需独立验证。
 
 - 在真实网络中串联 TLS、SSH、系统凭据保存及删除和桌面文件对话框，核对远程查询取消或断网后的连接状态。已单独验证适配层 DDL、网格冲突及 JSONL 导入导出。

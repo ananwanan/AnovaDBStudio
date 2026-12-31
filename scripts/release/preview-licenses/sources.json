@@ -1,0 +1,253 @@
+{
+  "entries": [
+    {
+      "package": "asset:Lucide-Feather",
+      "file": "Lucide-Feather-LICENSE",
+      "url": "https://raw.githubusercontent.com/lucide-icons/lucide/3a60c05e8923a2a8467d197a3d1d8ab0adc75ae1/LICENSE",
+      "sha256": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
+      "note": "Icons embedded by gpui-component-assets 0.5.1; upstream icon revision is not recorded by that crate. Preserve both Lucide ISC and Feather MIT notices."
+    },
+    {
+      "package": "blade-graphics@0.7.1",
+      "file": "blade-graphics-0.7.1-LICENSE",
+      "url": "https://raw.githubusercontent.com/kvark/blade/88b6c64cd7a32dd933acc4e5266808a07143ce84/LICENSE",
+      "sha256": "8e9e23a134d00ae1760811ca60482b2e98b2db9154ffda66e58791796aa24ca1"
+    },
+    {
+      "package": "blade-macros@0.3.0",
+      "file": "blade-macros-0.3.0-LICENSE",
+      "url": "https://raw.githubusercontent.com/kvark/blade/875b9c87e15e83ed48414c094f9a2b3fb189925d/LICENSE",
+      "sha256": "8e9e23a134d00ae1760811ca60482b2e98b2db9154ffda66e58791796aa24ca1"
+    },
+    {
+      "package": "blade-util@0.3.0",
+      "file": "blade-util-0.3.0-LICENSE",
+      "url": "https://raw.githubusercontent.com/kvark/blade/23e378613440513e1045f4e0f7c5979e67645d3b/LICENSE",
+      "sha256": "8e9e23a134d00ae1760811ca60482b2e98b2db9154ffda66e58791796aa24ca1"
+    },
+    {
+      "package": "convert_case@0.4.0",
+      "file": "convert_case-0.4.0-LICENSE",
+      "url": "https://raw.githubusercontent.com/rutrum/convert-case/e58d5ae2ee30e434f1ea19a63e35c7e6abae84ad/LICENSE",
+      "sha256": "aed7b1758e35afa0cd0fde059d61950747ca11cd0e5e169cb21c11608daed772",
+      "note": "The crate declares MIT; full text from the upstream commit that added LICENSE after this crate version."
+    },
+    {
+      "package": "delegate@0.13.5",
+      "file": "delegate-0.13.5-LICENSE-MIT",
+      "url": "https://raw.githubusercontent.com/kobzol/rust-delegate/b129d4cbf4cc499eff7743365dcb0fe5d8d2e820/LICENSE-MIT",
+      "sha256": "be7ee8aa49dc586023669a0c600a0536fce6a9f61264a53a67cdd842564ed899"
+    },
+    {
+      "package": "dtor-proc-macro@0.0.5",
+      "file": "dtor-proc-macro-0.0.5-LICENSE-MIT",
+      "url": "https://raw.githubusercontent.com/mmastrac/rust-ctor/b05136ac964049a1ee29de763d0b119c42258567/LICENSE-MIT",
+      "sha256": "bccaa8b6c09f94e81f06696e179dbe058464bbdfbc823b6d49cada1d71e84ac3"
+    },
+    {
+      "package": "dtor@0.0.6",
+      "file": "dtor-0.0.6-LICENSE-MIT",
+      "url": "https://raw.githubusercontent.com/mmastrac/rust-ctor/e8c8b4a82de72311a5257db0502ced728081e745/LICENSE-MIT",
+      "sha256": "bccaa8b6c09f94e81f06696e179dbe058464bbdfbc823b6d49cada1d71e84ac3"
+    },
+    {
+      "package": "gpu-alloc-ash@0.7.1",
+      "file": "gpu-alloc-ash-0.7.1-COPYING",
+      "url": "https://raw.githubusercontent.com/zakarumych/gpu-alloc/7ddd1fe576fcfc503347eb97e476a47581479f22/COPYING",
+      "sha256": "12121dfa588677007848ab922a45a1e3248868f6ff063598fceb3141d7897314"
+    },
+    {
+      "package": "gpu-alloc-types@0.3.1",
+      "file": "gpu-alloc-types-0.3.1-COPYING",
+      "url": "https://raw.githubusercontent.com/zakarumych/gpu-alloc/7ddd1fe576fcfc503347eb97e476a47581479f22/COPYING",
+      "sha256": "12121dfa588677007848ab922a45a1e3248868f6ff063598fceb3141d7897314"
+    },
+    {
+      "package": "gpu-alloc@0.6.2",
+      "file": "gpu-alloc-0.6.2-COPYING",
+      "url": "https://raw.githubusercontent.com/zakarumych/gpu-alloc/61020bdcb4eb04fca6bbf748aeb9570e859236e0/COPYING",
+      "sha256": "12121dfa588677007848ab922a45a1e3248868f6ff063598fceb3141d7897314"
+    },
+    {
+      "package": "gpui-component-assets@0.5.1",
+      "file": "gpui-component-assets-0.5.1-LICENSE-APACHE",
+      "url": "https://raw.githubusercontent.com/longbridge/gpui-component/0f0ab35233212f8f3277028995caf0c41e13ee6c/LICENSE-APACHE",
+      "sha256": "28ebc47a24f04d01f5c2a55eed537375d71c65ef05f7c3739accca419bb2ea7e"
+    },
+    {
+      "package": "hexf-parse@0.2.1",
+      "file": "hexf-parse-0.2.1-CC0.txt",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/67703f3a37fea2bb626dd88c4ac8adb7f8113209/text/CC0-1.0.txt",
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "note": "Full standard text for the license declared in the published crate; upstream revision contains no license file."
+    },
+    {
+      "package": "keyed_priority_queue@0.4.2",
+      "file": "keyed_priority_queue-0.4.2-LICENSE.md",
+      "url": "https://raw.githubusercontent.com/AngelicosPhosphoros/keyed_priority_queue/2656a970a1ff174010bb8ebfb676f922d2d59599/LICENSE.md",
+      "sha256": "824f627ec8266fa82057490c3d0982c9b327dca9de1c3c77ebb0128a13621a13"
+    },
+    {
+      "package": "lyon_algorithms@1.0.22",
+      "file": "lyon_algorithms-1.0.22-LICENSE-MIT",
+      "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT",
+      "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+    },
+    {
+      "package": "lyon_geom@1.0.20",
+      "file": "lyon_geom-1.0.20-LICENSE-MIT",
+      "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT",
+      "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+    },
+    {
+      "package": "lyon_path@1.0.19",
+      "file": "lyon_path-1.0.19-LICENSE-MIT",
+      "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT",
+      "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+    },
+    {
+      "package": "lyon_tessellation@1.0.23",
+      "file": "lyon_tessellation-1.0.23-LICENSE-MIT",
+      "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT",
+      "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+    },
+    {
+      "package": "lyon@1.0.19",
+      "file": "lyon-1.0.19-LICENSE-MIT",
+      "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT",
+      "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+    },
+    {
+      "package": "mac@0.1.1",
+      "file": "mac-0.1.1-APACHE.txt",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/67703f3a37fea2bb626dd88c4ac8adb7f8113209/text/Apache-2.0.txt",
+      "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
+      "note": "Apache-2.0 option selected from the published MIT/Apache-2.0 declaration; upstream 0.1.1 tag has no license file. Original authors and declaration preserved."
+    },
+    {
+      "package": "naga@25.0.1",
+      "file": "naga-25.0.1-LICENSE.MIT",
+      "url": "https://raw.githubusercontent.com/gfx-rs/wgpu/060a779fc5f56560215ea84bda70278cbbd31e72/LICENSE.MIT",
+      "sha256": "c7fea58d1cfe49634cd92e54fc10a9d871f4b275321a4cd8c09e449122caaeb4"
+    },
+    {
+      "package": "pageant@0.2.5",
+      "file": "pageant-0.2.5-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/warp-tech/russh/183a22e8f8f490fa09b6eb7bd044ef99d8c4414f/LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "package": "profiling-procmacros@1.0.18",
+      "file": "profiling-procmacros-1.0.18-LICENSE-MIT",
+      "url": "https://raw.githubusercontent.com/aclysma/profiling/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-MIT",
+      "sha256": "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333"
+    },
+    {
+      "package": "profiling@1.0.18",
+      "file": "profiling-1.0.18-LICENSE-MIT",
+      "url": "https://raw.githubusercontent.com/aclysma/profiling/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-MIT",
+      "sha256": "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333"
+    },
+    {
+      "package": "russh-cryptovec@0.62.0",
+      "file": "russh-cryptovec-0.62.0-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/warp-tech/russh/907c732562c5732aad6c140dba958eafddc41ba0/LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "package": "russh-util@0.52.0",
+      "file": "russh-util-0.52.0-LICENSE-2.0.txt",
+      "url": "https://raw.githubusercontent.com/warp-tech/russh/3d09c20c52a542ffa327723d3a44cb1edd9b0ca4/LICENSE-2.0.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "package": "russh@0.65.4",
+      "file": "russh-0.65.4-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/warp-tech/russh/4977b1afba8802137ac93f3e2c8bf916c35f437c/LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "package": "rust-i18n-macro@3.1.5",
+      "file": "rust-i18n-macro-3.1.5-LICENSE",
+      "url": "https://raw.githubusercontent.com/longbridge/rust-i18n/5624dcb1dd62c9b1a8eae5e9a10b957fd5932ff1/LICENSE",
+      "sha256": "d6fde6c28ecbccfc7f6d97c0badbb14bbea2cc8f5e81a8c1537204bdfed9a6d5",
+      "note": "Published crate VCS revision is unavailable; license from the upstream v3.1.5 tag."
+    },
+    {
+      "package": "rust-i18n-support@3.1.5",
+      "file": "rust-i18n-support-3.1.5-LICENSE",
+      "url": "https://raw.githubusercontent.com/longbridge/rust-i18n/5624dcb1dd62c9b1a8eae5e9a10b957fd5932ff1/LICENSE",
+      "sha256": "d6fde6c28ecbccfc7f6d97c0badbb14bbea2cc8f5e81a8c1537204bdfed9a6d5",
+      "note": "Published crate VCS revision is unavailable; license from the upstream v3.1.5 tag."
+    },
+    {
+      "package": "seahash@4.1.0",
+      "file": "seahash-4.1.0-LICENSE",
+      "url": "https://raw.githubusercontent.com/ticki/tfs/344ce0f56dee996f098d239ccc3515df0f6bb8ad/LICENSE",
+      "sha256": "6252f0c8d4a0df9b2dc0c6464cb2489dbe8859b0eb727e19c14e6af1ee432394",
+      "note": "The published 4.1.0 crate declares MIT but omits a license file. Preserve the original SeaHash author Ticki license from the earlier tfs upstream, plus the 4.1.0 Cargo.toml authors and README. The original GitLab revision is unavailable; this is not claimed to be a 4.1.0 license file."
+    },
+    {
+      "package": "spirv@0.3.0+sdk-1.3.268.0",
+      "file": "spirv-0.3.0+sdk-1.3.268.0-LICENSE",
+      "url": "https://raw.githubusercontent.com/gfx-rs/rspirv/e91a5debc10c395b36db7721dfff6326d697a1e2/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "package": "stacksafe-macro@0.1.4",
+      "file": "stacksafe-macro-0.1.4-LICENSE",
+      "url": "https://raw.githubusercontent.com/fast/stacksafe/a5c029b7d3a5fe6771ecd79266b6e21313cfa174/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "package": "stacksafe@0.1.4",
+      "file": "stacksafe-0.1.4-LICENSE",
+      "url": "https://raw.githubusercontent.com/fast/stacksafe/a5c029b7d3a5fe6771ecd79266b6e21313cfa174/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "package": "standard:Apache-2.0",
+      "file": "Apache-2.0.txt",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/67703f3a37fea2bb626dd88c4ac8adb7f8113209/text/Apache-2.0.txt",
+      "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+    },
+    {
+      "package": "standard:CC0-1.0",
+      "file": "CC0-1.0.txt",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/67703f3a37fea2bb626dd88c4ac8adb7f8113209/text/CC0-1.0.txt",
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    {
+      "package": "svg_fmt@0.4.5",
+      "file": "svg_fmt-0.4.5-LICENSE",
+      "url": "https://raw.githubusercontent.com/nical/rust_debug/93f414cd572b5c2781df93dbdc068ed13443d05a/LICENSE",
+      "sha256": "7e98bed7f100747aaae7d82ab94fbe6b76fd6b84b09a3aaa413bff8196d0fbb1"
+    },
+    {
+      "package": "taffy@0.9.0",
+      "file": "taffy-0.9.0-LICENSE.md",
+      "url": "https://raw.githubusercontent.com/DioxusLabs/taffy/599b1b7d7410d97e13bafc4c01fbe6d7a9cf060a/LICENSE.md",
+      "sha256": "a7083ef3dd41a65eeb2162c2c091b0082e2724fb4c6ed029b363c7840d244ecd"
+    },
+    {
+      "package": "tree-sitter-json@0.24.8",
+      "file": "tree-sitter-json-0.24.8-LICENSE",
+      "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-json/ee35a6ebefcef0c5c416c0d1ccec7370cfca5a24/LICENSE",
+      "sha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+    },
+    {
+      "package": "tree-sitter@0.25.10",
+      "file": "tree-sitter-0.25.10-LICENSE",
+      "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter/da6fe9beb4f7f67beb75914ca8e0d48ae48d6406/LICENSE",
+      "sha256": "5f9cf9fb6acb1972b35ae29119ce563bb60ec097656bc4b69b9bac2d04c7a147"
+    },
+    {
+      "package": "workspace-hack@0.1.0",
+      "file": "workspace-hack-0.1.0-CC0.txt",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/67703f3a37fea2bb626dd88c4ac8adb7f8113209/text/CC0-1.0.txt",
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "note": "Full standard text for the published empty stub crate CC0 declaration."
+    }
+  ],
+  "unresolved": []
+}

@@ -97,11 +97,7 @@ impl Preferences {
         if cfg!(test) {
             return None;
         }
-        directories::BaseDirs::new().map(|base| {
-            base.config_dir()
-                .join("cc.ananwanan.anandb")
-                .join("native-workbench.json")
-        })
+        crate::profile::config_directory().map(|path| path.join("native-workbench.json"))
     }
     pub fn load() -> Self {
         let mut prefs: Self = Self::path()
@@ -587,21 +583,25 @@ impl Workbench {
         if !self.ready() {
             return;
         }
-        let dialog = rfd::FileDialog::new()
+        let mut dialog = rfd::AsyncFileDialog::new()
             .add_filter("SQLite", files::SQLITE_EXTENSIONS)
             .add_filter("All", &["*"]);
-        let Some(path) = (if create {
-            dialog.set_file_name("database.sqlite").save_file()
-        } else {
-            dialog.pick_file()
-        }) else {
-            return;
-        };
-        self.connect(
-            move || {
-                let db = Sqlite::open(path, read_only, create)?;
-                let label = file_name(&db.path);
-                Ok((Database::Local(Arc::new(db)), label, None))
+        if create {
+            dialog = dialog.set_file_name("database.sqlite");
+        }
+        self.pick_file(
+            dialog,
+            create,
+            move |this, path, window, cx| {
+                this.connect(
+                    move || {
+                        let db = Sqlite::open(path, read_only, create)?;
+                        let label = file_name(&db.path);
+                        Ok((Database::Local(Arc::new(db)), label, None))
+                    },
+                    window,
+                    cx,
+                );
             },
             window,
             cx,

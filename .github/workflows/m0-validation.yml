@@ -72,7 +72,7 @@ jobs:
         run: pnpm test
 
       - name: Audit IPC security boundary
-        run: node --test scripts/m05-security.test.mjs scripts/release/check-release.mjs
+        run: node --test scripts/m05-security.test.mjs scripts/release/check-release.mjs scripts/release/windows-preview.test.mjs
 
       - name: Build frontend
         run: pnpm build

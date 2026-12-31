@@ -3,6 +3,85 @@
 use super::*;
 use gpui_component::Root;
 
+/// Interactive regression for the OS message loop, which the hidden smoke test
+/// cannot exercise. Cancel the open dialog, then the save dialog.
+#[::core::prelude::v1::test]
+#[ignore = "requires a desktop and cancelling two native file dialogs"]
+fn native_file_dialog_smoke() {
+    let finished = Arc::new(AtomicBool::new(false));
+    let success = finished.clone();
+    Application::new()
+        .with_assets(gpui_component_assets::Assets)
+        .run(move |cx| {
+            crate::init(cx);
+            crate::apply_theme(true, None, cx);
+            cx.open_window(
+                WindowOptions {
+                    titlebar: Some(TitlebarOptions {
+                        title: Some("AnovaDBStudio file dialog regression".into()),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                },
+                move |window, cx| {
+                    let studio = cx.new(|cx| Workbench::new(Preferences::default(), window, cx));
+                    let view = studio.clone();
+                    window
+                        .spawn(cx, async move |cx| {
+                            for save in [false, true] {
+                                Timer::after(Duration::from_millis(250)).await;
+                                view.update_in(cx, |this, window, cx| {
+                                    this.pick_file(
+                                        rfd::AsyncFileDialog::new()
+                                            .set_file_name("dialog-regression.sql"),
+                                        save,
+                                        |_, _, _, _| {
+                                            panic!("Cancel the dialog; do not select a file")
+                                        },
+                                        window,
+                                        cx,
+                                    );
+                                    assert!(this.busy.is_some());
+                                })
+                                .unwrap();
+                                let started = std::time::Instant::now();
+                                loop {
+                                    Timer::after(Duration::from_millis(100)).await;
+                                    assert!(
+                                        started.elapsed() < Duration::from_secs(300),
+                                        "Cancel the native dialog within five minutes"
+                                    );
+                                    let done = view
+                                        .update_in(cx, |this, _, _| {
+                                            if this.busy.is_some() {
+                                                return false;
+                                            }
+                                            assert_eq!(this.status, "已取消文件选择");
+                                            true
+                                        })
+                                        .unwrap();
+                                    if done {
+                                        break;
+                                    }
+                                }
+                                eprintln!(
+                                    "Native {} dialog cancelled; workbench ready",
+                                    if save { "save" } else { "open" }
+                                );
+                            }
+                            success.store(true, Ordering::SeqCst);
+                            cx.update(|_, cx| cx.quit()).unwrap();
+                        })
+                        .detach();
+                    cx.new(|cx| Root::new(studio, window, cx))
+                },
+            )
+            .unwrap();
+            cx.activate(true);
+        });
+    assert!(finished.load(Ordering::SeqCst));
+}
+
 #[::core::prelude::v1::test]
 #[ignore = "requires a desktop display and graphics adapter"]
 fn native_window_smoke() {

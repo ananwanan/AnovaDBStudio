@@ -195,18 +195,21 @@ impl Workbench {
         let span = self.range(cx).ok_or("选区已关闭")?;
         let set = self.result().ok_or("表页已关闭")?;
         let text = encode(&set.grid, &self.edits, span, format)?;
-        let Some(path) = rfd::FileDialog::new()
-            .set_title("另存选区")
-            .add_filter(kind, &[ext])
-            .set_file_name(format!("selection.{ext}"))
-            .save_file()
-        else {
-            return Ok(());
-        };
-        self.task(
-            "导出选区",
-            move || write_selection(&path, ext, &text),
-            |_, _, _, _| {},
+        self.pick_file(
+            rfd::AsyncFileDialog::new()
+                .set_title("另存选区")
+                .add_filter(kind, &[ext])
+                .set_file_name(format!("selection.{ext}")),
+            true,
+            move |this, path, win, cx| {
+                this.task(
+                    "导出选区",
+                    move || write_selection(&path, ext, &text),
+                    |_, _, _, _| {},
+                    win,
+                    cx,
+                );
+            },
             win,
             cx,
         );

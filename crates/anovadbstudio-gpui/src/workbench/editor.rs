@@ -257,17 +257,19 @@ impl Workbench {
         if !self.ready() {
             return;
         }
-        let Some(path) = rfd::FileDialog::new()
-            .add_filter("SQL", &["sql", "txt"])
-            .pick_file()
-        else {
-            return;
-        };
-        let name = file_name(&path);
-        self.task(
-            "读取 SQL",
-            move || read_sql(&path),
-            move |this, sql, window, cx| this.add_tab(Some(name), sql, window, cx),
+        self.pick_file(
+            rfd::AsyncFileDialog::new().add_filter("SQL", &["sql", "txt"]),
+            false,
+            |this, path, window, cx| {
+                let name = file_name(&path);
+                this.task(
+                    "读取 SQL",
+                    move || read_sql(&path),
+                    move |this, sql, window, cx| this.add_tab(Some(name), sql, window, cx),
+                    window,
+                    cx,
+                );
+            },
             window,
             cx,
         );
@@ -284,26 +286,29 @@ impl Workbench {
             return;
         };
         let id = editor.input.entity_id();
-        let Some(path) = rfd::FileDialog::new()
-            .set_file_name("query.sql")
-            .save_file()
-        else {
-            return;
-        };
-        let name = file_name(&path);
         let sql = editor.input.read(cx).text().to_string();
-        self.task(
-            "另存 SQL",
-            move || write_new(&path, &sql).map(|_| sql),
-            move |this, sql, _, cx| {
-                let ws = &mut this.sessions[this.current];
-                let Some(editor) = ws.tabs.iter_mut().find(|t| t.input.entity_id() == id) else {
-                    return;
-                };
-                editor.title = name;
-                editor.saved = sql;
-                editor.dirty_indicator = editor.dirty(cx);
-                this.status = "SQL 已另存".into();
+        self.pick_file(
+            rfd::AsyncFileDialog::new().set_file_name("query.sql"),
+            true,
+            move |this, path, window, cx| {
+                let name = file_name(&path);
+                this.task(
+                    "另存 SQL",
+                    move || write_new(&path, &sql).map(|_| sql),
+                    move |this, sql, _, cx| {
+                        let ws = &mut this.sessions[this.current];
+                        let Some(editor) = ws.tabs.iter_mut().find(|t| t.input.entity_id() == id)
+                        else {
+                            return;
+                        };
+                        editor.title = name;
+                        editor.saved = sql;
+                        editor.dirty_indicator = editor.dirty(cx);
+                        this.status = "SQL 已另存".into();
+                    },
+                    window,
+                    cx,
+                );
             },
             window,
             cx,

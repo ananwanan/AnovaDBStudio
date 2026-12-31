@@ -416,6 +416,7 @@ impl Workbench {
     }
 
     pub(super) fn ssh_file(&self, ix: usize, entry: &Entry, cx: &Context<Self>) -> Div {
+        let field = entry.input.entity_id();
         let name = entry
             .selected
             .as_deref()
@@ -430,14 +431,22 @@ impl Workbench {
                     .small()
                     .outline()
                     .label("选择文件")
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        if let Some(d) = this.dialog.as_mut()
-                            && let Some(path) = rfd::FileDialog::new().pick_file()
-                        {
-                            d.fields[ix].selected = Some(path);
-                            d.notice = None;
-                            cx.notify();
-                        }
+                    .on_click(cx.listener(move |this, _, win, cx| {
+                        this.pick_file(
+                            rfd::AsyncFileDialog::new(),
+                            false,
+                            move |this, path, _, _| {
+                                if let Some(d) = this.dialog.as_mut()
+                                    && let Some(entry) = d.fields.get_mut(ix)
+                                    && entry.input.entity_id() == field
+                                {
+                                    entry.selected = Some(path);
+                                    d.notice = None;
+                                }
+                            },
+                            win,
+                            cx,
+                        );
                     })),
             )
             .child(div().truncate().flex_1().child(name))
@@ -524,13 +533,15 @@ impl Workbench {
                         .outline()
                         .label("选择 SQLite 文件")
                         .on_click(cx.listener(|this, _, win, cx| {
-                            if let Some(path) = rfd::FileDialog::new()
-                                .add_filter("SQLite", &["sqlite", "db", "sqlite3", "db3"])
-                                .add_filter("All", &["*"])
-                                .pick_file()
-                            {
-                                this.local_profile(path, true, None, win, cx);
-                            }
+                            this.pick_file(
+                                rfd::AsyncFileDialog::new()
+                                    .add_filter("SQLite", &["sqlite", "db", "sqlite3", "db3"])
+                                    .add_filter("All", &["*"]),
+                                false,
+                                |this, path, win, cx| this.local_profile(path, true, None, win, cx),
+                                win,
+                                cx,
+                            );
                         })),
                 )
                 .when_some(current, |r, (path, ro)| {

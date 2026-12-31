@@ -12,6 +12,8 @@ AnovaDBStudio 是面向 SQLite 3、PostgreSQL、MySQL 和 MariaDB 的桌面数�
 
 M0–M10 的实现已包含在 `dev` 和 `main`。当前构建版本为 `0.1.0`，稳定发布目标为 `v1.0.0`。跨平台安装、签名更新和部分数据库场景仍待验收。 [构建版本](package.json) · [开发进度](docs/DEVELOPMENT_PROGRESS.md) · [待验事项](docs/PENDING_VALIDATION.md)
 
+Windows GPUI Preview 1 的发布准备见[预览验收报告](docs/acceptance/WINDOWS-GPUI-PREVIEW.md)，包含系统文件对话框崩溃复验、便携 ZIP 检查与平台限制。本批为未签名预览版，自动更新关闭。
+
 ## 当前功能
 
 - **SQL IDE**：多标签 SQL 编辑、方言高亮与补全、执行历史、错误定位及查询取消。可通过数据库方言的 `EXPLAIN` 查看执行计划。
@@ -180,4 +182,4 @@ pnpm tauri dev
 
 ## 许可
 
-项目许可由维护者决策。第三方分发义务按锁定的依赖和工件内容核对。 [第三方组件与许可](docs/release/third-party-licenses.md)
+项目采用 [Apache-2.0](LICENSE)，另见 [NOTICE](NOTICE)。第三方分发义务按锁定的依赖和工件内容核对。 [第三方组件与许可](docs/release/third-party-licenses.md)

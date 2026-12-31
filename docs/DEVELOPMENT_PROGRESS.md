@@ -2,6 +2,8 @@
 
 ## GPUI 原生工作台
 
+Windows GPUI Preview 1 增加独立配置入口、异步系统文件选择崩溃修复与 ZIP 打包/完整性检查，按未签名 Windows x64 预览范围收尾，详见[预览验收报告](acceptance/WINDOWS-GPUI-PREVIEW.md)。稳定版和其他平台验收仍独立追踪。
+
 工作台新增首页、连接、SQL 页签和结果表格的右键菜单，支持一次拖入多个 SQLite 文件和 SQL 脚本。Windows 本地窗口自动化通过，系统文件管理器拖放和其他平台复验待做。详见[右键菜单和多文件拖入验收](acceptance/GPUI.md)。
 
 `feat/gpui-workbench` 将已有 M0–M10 工作流接入单独的 Rust 桌面入口。新增三面板自由停靠及布局恢复、原版显式配置迁移和便携版签名更新。Windows、Ubuntu 和 macOS Intel 已通过原生链接、自动化测试和测试密钥验签。Windows、Ubuntu 另验证了 GPUI 窗口、临时 SQLite 和真实 PostgreSQL、MySQL、MariaDB 适配层。macOS 图形界面与正式发布验收单独追踪，下面的历史集成状态对应原有桌面版。参见[原生版验收记录](acceptance/GPUI.md)和[使用指南](user-guide/native-workbench.md)。

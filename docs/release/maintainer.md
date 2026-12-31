@@ -33,6 +33,17 @@ macOS 的 DMG 内为 `.app`。如需本地准备通用包，先安装 Apple Sili
 
 ## GPUI 便携版更新
 
+### Windows 未签名预览 ZIP
+
+独立预览批次不走稳定版签名更新通道。当前批次、实测范围和未验项目见 [Windows GPUI 预览验收](../acceptance/WINDOWS-GPUI-PREVIEW.md)。版本字段仍保持 `0.1.0`，GitHub 标签使用 `v0.1.0-gpui-preview.1` 并标记 Pre-release。
+
+1. 运行 `node --test scripts/release/windows-preview.test.mjs scripts/release/check-release.mjs scripts/m05-security.test.mjs` 及验收报告中的 Rust、前端、真实文件对话框检查。
+2. Windows x64 上运行 `node scripts/release/windows-preview.mjs pack 1`。脚本以仓库 release/LTO 设置构建，拒绝覆盖既有输出，校验版本、架构及更新关闭状态，收集锁定依赖许可，生成 ZIP、`FILES.sha256`、`SHA256SUMS.txt` 和源码输入散列。额外输出目录可作为第四个参数指定。
+3. 解压至新目录，运行 `node scripts/release/windows-preview.mjs verify 解压后的包目录`，核对外部 ZIP SHA-256，然后用隔离配置复验包内程序。运行后生成的 profile 不属于初始文件清单。
+4. 同一份经过复验的 ZIP 与 SHA256SUMS 才能用于预览发布；发布说明使用 [Windows preview notes](windows-gpui-preview-notes.md)。保留验收报告与原始日志，不把此结果用于声明稳定版、全新系统、跨版本升级或其他平台通过。
+
+### 签名便携版
+
 原有安装包工作流仅处理 Tauri。独立 GPUI 更新使用同一受保护的签名环境和构建变量。准备前在目标架构上执行现有 `node scripts/release/preflight.mjs`，要求稳定标签已指向经审核的 main 提交，且 package.json、两个桌面 Cargo.toml 的版本一致。禁止上传日常开发构建和一次性测试密钥生成的文件。
 
 1. 在受保护环境配置公开的 `ANANDB_UPDATE_PUBLIC_KEY` 和 `ANANDB_UPDATE_URL`，后者为标准 443 端口 HTTPS 清单地址，不含用户信息、查询参数或片段。运行 `pnpm install --frozen-lockfile` 和 `cargo build --release --locked -p anovadbstudio-gpui --features signed-updater`。不启用该特性或缺少有效配置时不联网。

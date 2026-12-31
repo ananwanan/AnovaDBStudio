@@ -35,6 +35,7 @@ export default defineConfig({
     exclude: [
       ...configDefaults.exclude,
       "scripts/m05-security.test.mjs",
+      "scripts/release/windows-preview.test.mjs",
     ],
   },
 });

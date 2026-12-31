@@ -9,6 +9,48 @@ use std::{
 const MAX_FILES: usize = 64;
 pub(super) const SQLITE_EXTENSIONS: &[&str] = &["db", "db3", "sqlite", "sqlite3"];
 
+impl Workbench {
+    // A synchronous Windows dialog pumps messages while GPUI still holds its
+    // mutable application borrow. Await the native dialog after that borrow ends.
+    pub(super) fn pick_file(
+        &mut self,
+        dialog: rfd::AsyncFileDialog,
+        save: bool,
+        selected: impl FnOnce(&mut Self, PathBuf, &mut Window, &mut Context<Self>) + 'static,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.busy.is_some() {
+            return;
+        }
+        self.busy = Some("选择文件");
+        self.status = "请在系统对话框中选择文件或取消".into();
+        // GPUI 0.2.2's Windows HasDisplayHandle panics; rfd's set_parent
+        // requests it even though Win32 only needs the window handle. Keep the
+        // picker unparented on Windows, with busy guarding the owning workbench.
+        #[cfg(not(target_os = "windows"))]
+        let dialog = dialog.set_parent(window);
+        cx.spawn_in(window, async move |this, cx| {
+            let result = if save {
+                dialog.save_file().await
+            } else {
+                dialog.pick_file().await
+            };
+            let _ = this.update_in(cx, move |this, window, cx| {
+                this.busy = None;
+                if let Some(file) = result {
+                    selected(this, file.path().to_owned(), window, cx);
+                } else {
+                    this.status = "已取消文件选择".into();
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+}
+
 #[derive(Default)]
 struct DroppedFiles {
     databases: Vec<PreparedConnection>,
