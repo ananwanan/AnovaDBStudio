@@ -3,6 +3,7 @@ mod analysis_view;
 #[path = "../../../src-tauri/src/diagnostics.rs"]
 mod diagnostics;
 mod model;
+pub mod profile;
 mod remote;
 mod sqlite;
 mod toolbox;
@@ -16,11 +17,8 @@ use gpui_component::{
 use workbench::{Preferences, Workbench};
 
 pub fn run() {
-    if let Some(base) = directories::BaseDirs::new() {
-        diagnostics::set_log_directory(
-            base.data_local_dir()
-                .join("cc.ananwanan.anandb/native/logs"),
-        );
+    if let Some(path) = profile::log_directory() {
+        diagnostics::set_log_directory(path);
     }
     diagnostics::install_panic_hook();
     diagnostics::record(diagnostics::Event::Started);

@@ -12,6 +12,8 @@ Run `cargo run --locked -p anovadbstudio-gpui` from the repository root. Choose 
 
 The M0–M10 implementations are integrated into `dev` and `main`. The current build version is `0.1.0`, and the stable release target is `v1.0.0`. Cross-platform installation, signed updates, and some database workflows still require validation. [Build version](package.json) · [Development progress](docs/DEVELOPMENT_PROGRESS.md) · [Pending validation](docs/PENDING_VALIDATION.md)
 
+Windows GPUI Preview 1 release preparation is tracked in the [preview acceptance report](docs/acceptance/WINDOWS-GPUI-PREVIEW.md), including the native file dialog crash regression, portable ZIP checks and remaining platform limits. This is an unsigned preview with automatic updates disabled.
+
 ## Features
 
 - **SQL IDE** with multiple editor tabs, dialect highlighting and completion, execution history, error locations, and query cancellation. Use the database dialect's `EXPLAIN` to view query plans.
@@ -180,4 +182,4 @@ See [AGENTS.md](AGENTS.md) for architecture constraints, work sequencing, coding
 
 ## License
 
-The maintainers determine the project license. Third-party distribution obligations are checked against the locked dependencies and the contents of distributed artifacts. [Third-party components and licenses](docs/release/third-party-licenses.md)
+Licensed under [Apache-2.0](LICENSE); see [NOTICE](NOTICE). Third-party distribution obligations are checked against the locked dependencies and the contents of distributed artifacts. [Third-party components and licenses](docs/release/third-party-licenses.md)

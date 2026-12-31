@@ -660,6 +660,29 @@ impl Workbench {
         if !self.ready() {
             return;
         }
+        if json.is_some() {
+            self.remote_preview_file(json, None, win, cx);
+        } else {
+            self.pick_file(
+                rfd::AsyncFileDialog::new().add_filter("JSON Lines", &["jsonl"]),
+                false,
+                |this, path, win, cx| this.remote_preview_file(None, Some(path), win, cx),
+                win,
+                cx,
+            );
+        }
+    }
+
+    fn remote_preview_file(
+        &mut self,
+        json: Option<String>,
+        path: Option<PathBuf>,
+        win: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.ready() {
+            return;
+        }
         let Some(ws) = self.active() else { return };
         let Database::Server(db) = ws.db.clone() else {
             return;
@@ -668,10 +691,7 @@ impl Workbench {
             let Some(req) = ws.output.table.clone() else {
                 return;
             };
-            let Some(path) = rfd::FileDialog::new()
-                .add_filter("JSON Lines", &["jsonl"])
-                .pick_file()
-            else {
+            let Some(path) = path else {
                 return;
             };
             Some((req, path))
@@ -733,16 +753,18 @@ impl Workbench {
             "JSON" => ExportFormat::Json,
             _ => ExportFormat::JsonLines,
         };
-        let Some(path) = rfd::FileDialog::new()
-            .set_file_name(format!("result.{}", format.extension()))
-            .save_file()
-        else {
-            return;
-        };
-        self.task(
-            "导出结果",
-            move || db.export(&job, set, format, path),
-            |this, msg, _, _| this.status = msg,
+        self.pick_file(
+            rfd::AsyncFileDialog::new().set_file_name(format!("result.{}", format.extension())),
+            true,
+            move |this, path, win, cx| {
+                this.task(
+                    "导出结果",
+                    move || db.export(&job, set, format, path),
+                    |this, msg, _, _| this.status = msg,
+                    win,
+                    cx,
+                );
+            },
             win,
             cx,
         )

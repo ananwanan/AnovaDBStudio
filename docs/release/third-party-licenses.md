@@ -1,6 +1,8 @@
 # 项目许可与第三方组件
 
-AnovaDBStudio 自身的许可等待维护者决定。当前没有项目 LICENSE 文件。下表说明实际依赖的许可主体，发行时以所分发版本的原始许可、许可声明和 NOTICE 为准。
+AnovaDBStudio 自身采用 [Apache-2.0](../../LICENSE)，版权与第三方边界见 [NOTICE](../../NOTICE)。下表说明实际依赖的许可主体，发行时以所分发版本的原始许可、许可声明和 NOTICE 为准。
+
+Windows GPUI 预览包通过 `scripts/release/windows-preview.mjs` 从锁定依赖生成 `third-party-inventory.json` 和 `THIRD-PARTY-NOTICES.md`，保留许可全文与 NOTICE；补充文本由固定来源和 SHA-256 校验。MPL-2.0 的 option-ext 同时附带原始源码，Lucide/Feather 图标及 SQLite 声明单列。此清单覆盖 Windows 普通和构建依赖，不表示每个构建依赖都链接到程序。系统字体及 Visual C++ 运行库不随包分发。
 
 | 组件 | 用途 | 许可 |
 | --- | --- | --- |
